@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>SAM V2 - Sistema de Administração Militar</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Segoe UI,sans-serif;
+}
+
+body{
+    background:#020817;
+    color:white;
+    height:100vh;
+    overflow:hidden;
+}
+
+#app{
+    display:flex;
+    height:100vh;
+}
+
+/* SIDEBAR */
+
+.sidebar{
+    width:260px;
+    background:#071327;
+    border-right:1px solid #16304f;
+    padding:20px;
+}
+
+.logo{
+    font-size:32px;
+    font-weight:bold;
+    color:#00d4ff;
+    margin-bottom:5px;
+}
+
+.sub{
+    color:#8ea3c1;
+    font-size:13px;
+    margin-bottom:25px;
+}
+
+.menu button{
+    width:100%;
+    padding:15px;
+    border:none;
+    margin-bottom:10px;
+    border-radius:10px;
+    cursor:pointer;
+
+    background:#0c1c35;
+    color:white;
+    text-align:left;
+}
+
+.menu button:hover{
+    background:#114b69;
+}
+
+/* CONTEÚDO */
+
+.main{
+    flex:1;
+    padding:25px;
+    overflow:auto;
+}
+
+.titulo{
+    font-size:28px;
+    margin-bottom:20px;
+}
+
+.cards{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:15px;
+}
+
+.card{
+    background:#0c1730;
+    padding:20px;
+    border-radius:15px;
+    border:1px solid #183251;
+}
+
+.card h3{
+    color:#8ea3c1;
+    margin-bottom:10px;
+}
+
+.valor{
+    font-size:30px;
+    font-weight:bold;
+    color:#00d4ff;
+}
+
+.lista{
+    margin-top:20px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+}
+
+.item{
+    background:#0c1730;
+    padding:15px;
+    border-radius:10px;
+}
+
+.form{
+    margin-top:20px;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+}
+
+input,select{
+    padding:10px;
+    border:none;
+    border-radius:8px;
+}
+
+.botao{
+    background:#00d4ff;
+    border:none;
+    padding:10px 20px;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<div id="app">
+
+    <div class="sidebar">
+
+        <div class="logo">SAM</div>
+
+        <div class="sub">
+            Sistema de Administração Militar
+        </div>
+
+        <div class="menu">
+
+            <button onclick="dashboard()">
+                🏠 Dashboard
+            </button>
+
+            <button onclick="recursos()">
+                📦 Recursos
+            </button>
+
+            <button onclick="simpatizantes()">
+                👥 Simpatizantes
+            </button>
+
+            <button onclick="historico()">
+                📜 Histórico
+            </button>
+            <button
+class="botao"
+onclick="resetarSistema()">
+☠️ RESETAR SISTEMA
+</button>
+
+        </div>
+
+    </div>
+
+    <div class="main" id="conteudo">
+
+    </div>
+
+</div>
+
+<script>
+
+/* =====================================
+BANCO
+===================================== */
+
+let banco = {
+
+    recursos:{
+        dinheiro:10000,
+        alimentos:500,
+        combustivel:250,
+        metal:100,
+        suprimentos:75
+    },
+
+    simpatizantes:20,
+
+    historico:[]
+};
+
+/* =====================================
+DASHBOARD
+===================================== */
+function salvarDados(){
+
+    localStorage.setItem(
+        "sam_v2",
+        JSON.stringify(banco)
+    );
+
+}
+
+function carregarDados(){
+
+    const dados =
+    localStorage.getItem("sam_v2");
+
+    if(dados){
+
+        const bancoSalvo =
+        JSON.parse(dados);
+
+        Object.assign(
+            banco,
+            bancoSalvo
+        );
+
+    }
+
+}
+
+function dashboard(){
+
+    conteudo.innerHTML = `
+
+        <div class="titulo">
+            Dashboard
+        </div>
+
+        <div class="cards">
+
+            <div class="card">
+                <h3>💰 Dinheiro</h3>
+                <div class="valor">
+                    R$ ${banco.recursos.dinheiro}
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>🍞 Alimentos</h3>
+                <div class="valor">
+                    ${banco.recursos.alimentos}
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>⛽ Combustível</h3>
+                <div class="valor">
+                    ${banco.recursos.combustivel}
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>🔩 Metal</h3>
+                <div class="valor">
+                    ${banco.recursos.metal}
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>💊 Suprimentos</h3>
+                <div class="valor">
+                    ${banco.recursos.suprimentos}
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>👥 Simpatizantes</h3>
+                <div class="valor">
+                    ${banco.simpatizantes}
+                </div>
+            </div>
+
+        </div>
+
+    `;
+}
+
+/* =====================================
+RECURSOS
+===================================== */
+
+function recursos(){
+
+    conteudo.innerHTML = `
+
+    <div class="titulo">
+        Recursos
+    </div>
+
+    <div class="cards">
+
+        <div class="card">
+            <h3>💰 Dinheiro</h3>
+            <div class="valor">${banco.recursos.dinheiro}</div>
+        </div>
+
+        <div class="card">
+            <h3>🍞 Alimentos</h3>
+            <div class="valor">${banco.recursos.alimentos}</div>
+        </div>
+
+        <div class="card">
+            <h3>⛽ Combustível</h3>
+            <div class="valor">${banco.recursos.combustivel}</div>
+        </div>
+
+        <div class="card">
+            <h3>🔩 Metal</h3>
+            <div class="valor">${banco.recursos.metal}</div>
+        </div>
+
+        <div class="card">
+            <h3>💊 Suprimentos</h3>
+            <div class="valor">${banco.recursos.suprimentos}</div>
+        </div>
+
+    </div>
+
+    <div class="form">
+
+        <select id="tipo">
+
+            <option value="dinheiro">Dinheiro</option>
+            <option value="alimentos">Alimentos</option>
+            <option value="combustivel">Combustível</option>
+            <option value="metal">Metal</option>
+            <option value="suprimentos">Suprimentos</option>
+
+        </select>
+
+        <input
+        type="number"
+        id="quantidade"
+        placeholder="Quantidade">
+
+        <button
+        class="botao"
+        onclick="adicionarRecurso()">
+        ➕ Adicionar
+        </button>
+
+        <button
+        class="botao"
+        onclick="removerRecurso()">
+        ➖ Remover
+        </button>
+
+        <button
+        class="botao"
+        onclick="editarRecurso()">
+        ✏️ Editar
+        </button>
+
+    </div>
+
+    `;
+}
+/* =====================================
+ADICIONAR RECURSO
+===================================== */
+
+function adicionarRecurso(){
+
+    const tipo =
+    document.getElementById("tipo").value;
+
+    const qtd =
+    Number(document.getElementById("quantidade").value);
+
+    if(qtd <= 0){
+        alert("Digite um valor válido.");
+        return;
+    }
+
+    banco.recursos[tipo] += qtd;
+    salvarDados();
+
+    banco.historico.push(
+        `➕ ${qtd} em ${tipo}`
+    );
+
+    recursos();
+}
+
+function removerRecurso(){
+
+    const tipo =
+    document.getElementById("tipo").value;
+
+    const qtd =
+    Number(document.getElementById("quantidade").value);
+
+    if(qtd <= 0){
+        alert("Digite um valor válido.");
+        return;
+    }
+
+    if(banco.recursos[tipo] < qtd){
+        
+        alert("Recursos insuficientes.");
+        return;
+    }
+
+    banco.recursos[tipo] -= qtd;
+    salvarDados();
+
+    banco.historico.push(
+        `➖ ${qtd} em ${tipo}`
+    );
+
+    recursos();
+}
+
+function editarRecurso(){
+
+    const tipo =
+    document.getElementById("tipo").value;
+
+    const qtd =
+    Number(document.getElementById("quantidade").value);
+
+    if(qtd < 0){
+        alert("Digite um valor válido.");
+        return;
+    }
+
+    banco.recursos[tipo] = qtd;
+    salvarDados();
+
+    banco.historico.push(
+        `✏️ ${tipo} definido para ${qtd}`
+    );
+
+    recursos();
+}
+
+/* =====================================
+SIMPATIZANTES
+===================================== */
+
+function simpatizantes(){
+
+    conteudo.innerHTML = `
+
+    <div class="titulo">
+        Simpatizantes
+    </div>
+
+    <div class="card">
+
+        <h3>Total</h3>
+
+        <div class="valor">
+            ${banco.simpatizantes}
+        </div>
+
+        <br>
+
+        <button
+        class="botao"
+        onclick="novoSimpatizante()">
+            Adicionar
+        </button>
+
+    </div>
+
+    `;
+}
+
+function novoSimpatizante(){
+
+    banco.simpatizantes++;
+    salvarDados();
+
+    banco.historico.push(
+        "👥 Novo simpatizante registrado"
+    );
+
+    simpatizantes();
+}
+
+/* =====================================
+HISTÓRICO
+===================================== */
+
+function historico(){
+
+    let lista="";
+
+    banco.historico.reverse().forEach(item=>{
+
+        lista += `
+            <div class="item">
+                ${item}
+            </div>
+        `;
+
+    });
+
+    conteudo.innerHTML = `
+
+    <div class="titulo">
+        Histórico
+    </div>
+
+    <div class="lista">
+
+        ${lista || "Sem registros"}
+
+    </div>
+
+    `;
+}
+
+function resetarSistema(){
+
+    if(confirm("Apagar todos os dados?")){
+
+        localStorage.removeItem("sam_v2");
+
+        location.reload();
+
+    }
+
+}
+
+/* =====================================
+INICIAR
+===================================== */
+
+carregarDados();
+dashboard();
+
+</script>
+
+</body>
+</html>
