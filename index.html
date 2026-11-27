@@ -186,57 +186,95 @@ onclick="resetarSistema()">
 
 <script>
 
-/* =====================================
+/* ==========================
 BANCO
-===================================== */
+========================== */
+ const firebaseConfig = {
+      apiKey: "AIzaSyD1YbeRE0XMD4HZn-3hulQYuHa10nXFeoQ",
+      authDomain: "nova-nexus-smn.firebaseapp.com",
+      databaseURL: "https://nova-nexus-smn-default-rtdb.firebaseio.com",
+      projectId: "nova-nexus-smn",
+      storageBucket: "nova-nexus-smn.firebasestorage.app",
+      messagingSenderId: "1067337138111",
+      appId: "1:1067337138111:web:f04a9afc96892ec9a3ab0a"
+    };
+/* ===================================
+BANCO DE DADOS
+=================================== */
 
 let banco = {
-
-    recursos:{
-        dinheiro:10000,
-        alimentos:500,
-        combustivel:250,
-        metal:100,
-        suprimentos:75
+    recursos: {
+        dinheiro: 10000,
+        alimentos: 500,
+        combustivel: 250,
+        metal: 100,
+        suprimentos: 75
     },
 
-    simpatizantes:20,
+    simpatizantes: 20,
 
-    historico:[]
+    historico: []
 };
 
-/* =====================================
-DASHBOARD
-===================================== */
-function salvarDados(){
+/* ===================================
+SALVAMENTO
+=================================== */
 
+function salvarDados() {
     localStorage.setItem(
         "sam_v2",
         JSON.stringify(banco)
     );
-
 }
 
-function carregarDados(){
+function carregarDados() {
 
     const dados =
     localStorage.getItem("sam_v2");
 
-    if(dados){
-
-        const bancoSalvo =
-        JSON.parse(dados);
-
-        Object.assign(
-            banco,
-            bancoSalvo
-        );
-
+    if (dados) {
+        banco = JSON.parse(dados);
     }
 
 }
 
-function dashboard(){
+/* ===================================
+SMN
+=================================== */
+
+function enviarSMN(mensagem){
+
+    push(
+        ref(database, "smn/mensagens"),
+        {
+            autor: "SAM",
+            texto: mensagem,
+            timestamp: Date.now()
+        }
+    );
+
+}
+
+/* ===================================
+DASHBOARD
+=================================== */
+
+function dashboard() {
+
+    let cards = "";
+
+    for (const recurso in banco.recursos) {
+
+        cards += `
+            <div class="card">
+                <h3>${recurso}</h3>
+                <div class="valor">
+                    ${banco.recursos[recurso]}
+                </div>
+            </div>
+        `;
+
+    }
 
     conteudo.innerHTML = `
 
@@ -245,296 +283,422 @@ function dashboard(){
         </div>
 
         <div class="cards">
+            ${cards}
+        </div>
 
-            <div class="card">
-                <h3>💰 Dinheiro</h3>
-                <div class="valor">
-                    R$ ${banco.recursos.dinheiro}
-                </div>
+        <br>
+
+        <div class="card">
+            <h3>👥 Simpatizantes</h3>
+
+            <div class="valor">
+                ${banco.simpatizantes}
             </div>
-
-            <div class="card">
-                <h3>🍞 Alimentos</h3>
-                <div class="valor">
-                    ${banco.recursos.alimentos}
-                </div>
-            </div>
-
-            <div class="card">
-                <h3>⛽ Combustível</h3>
-                <div class="valor">
-                    ${banco.recursos.combustivel}
-                </div>
-            </div>
-
-            <div class="card">
-                <h3>🔩 Metal</h3>
-                <div class="valor">
-                    ${banco.recursos.metal}
-                </div>
-            </div>
-
-            <div class="card">
-                <h3>💊 Suprimentos</h3>
-                <div class="valor">
-                    ${banco.recursos.suprimentos}
-                </div>
-            </div>
-
-            <div class="card">
-                <h3>👥 Simpatizantes</h3>
-                <div class="valor">
-                    ${banco.simpatizantes}
-                </div>
-            </div>
-
         </div>
 
     `;
 }
 
-/* =====================================
+/* ===================================
 RECURSOS
-===================================== */
+=================================== */
 
-function recursos(){
+function recursos() {
+
+    let cards = "";
+    let opcoes = "";
+
+    for (const recurso in banco.recursos) {
+
+        cards += `
+
+            <div class="card">
+                <h3>${recurso}</h3>
+
+                <div class="valor">
+                    ${banco.recursos[recurso]}
+                </div>
+
+            </div>
+
+        `;
+
+        opcoes += `
+
+            <option value="${recurso}">
+                ${recurso}
+            </option>
+
+        `;
+
+    }
 
     conteudo.innerHTML = `
 
-    <div class="titulo">
-        Recursos
-    </div>
-
-    <div class="cards">
-
-        <div class="card">
-            <h3>💰 Dinheiro</h3>
-            <div class="valor">${banco.recursos.dinheiro}</div>
+        <div class="titulo">
+            Recursos
         </div>
 
-        <div class="card">
-            <h3>🍞 Alimentos</h3>
-            <div class="valor">${banco.recursos.alimentos}</div>
+        <div class="cards">
+            ${cards}
         </div>
 
-        <div class="card">
-            <h3>⛽ Combustível</h3>
-            <div class="valor">${banco.recursos.combustivel}</div>
+        <br>
+
+        <div class="form">
+
+            <select id="tipo">
+                ${opcoes}
+            </select>
+
+            <input
+            type="number"
+            id="quantidade"
+            placeholder="Quantidade">
+
+            <button
+            class="botao"
+            onclick="adicionarRecurso()">
+            ➕ Adicionar
+            </button>
+
+            <button
+            class="botao"
+            onclick="removerRecurso()">
+            ➖ Remover
+            </button>
+
+            <button
+            class="botao"
+            onclick="editarRecurso()">
+            ✏️ Editar
+            </button>
+
+            <button
+            class="botao"
+            onclick="criarRecurso()">
+            🆕 Novo
+            </button>
+
+            <button
+            class="botao"
+            onclick="excluirRecurso()">
+            🗑️ Excluir
+            </button>
+
         </div>
-
-        <div class="card">
-            <h3>🔩 Metal</h3>
-            <div class="valor">${banco.recursos.metal}</div>
-        </div>
-
-        <div class="card">
-            <h3>💊 Suprimentos</h3>
-            <div class="valor">${banco.recursos.suprimentos}</div>
-        </div>
-
-    </div>
-
-    <div class="form">
-
-        <select id="tipo">
-
-            <option value="dinheiro">Dinheiro</option>
-            <option value="alimentos">Alimentos</option>
-            <option value="combustivel">Combustível</option>
-            <option value="metal">Metal</option>
-            <option value="suprimentos">Suprimentos</option>
-
-        </select>
-
-        <input
-        type="number"
-        id="quantidade"
-        placeholder="Quantidade">
-
-        <button
-        class="botao"
-        onclick="adicionarRecurso()">
-        ➕ Adicionar
-        </button>
-
-        <button
-        class="botao"
-        onclick="removerRecurso()">
-        ➖ Remover
-        </button>
-
-        <button
-        class="botao"
-        onclick="editarRecurso()">
-        ✏️ Editar
-        </button>
-
-    </div>
 
     `;
 }
-/* =====================================
-ADICIONAR RECURSO
-===================================== */
 
-function adicionarRecurso(){
+/* ===================================
+CRIAR RECURSO
+=================================== */
+
+function criarRecurso() {
+
+    const nome =
+    prompt("Nome do recurso:");
+
+    if (!nome) return;
+
+    const chave =
+    nome.toLowerCase().trim();
+
+    if (banco.recursos[chave]) {
+
+        alert("Recurso já existe.");
+        return;
+
+    }
+
+    banco.recursos[chave] = 0;
+
+    banco.historico.push(
+        `🆕 Recurso criado: ${nome}`
+    );
+
+    enviarSMN(
+        `🆕 Novo recurso criado: ${nome}`
+    );
+
+    salvarDados();
+
+    recursos();
+
+}
+
+/* ===================================
+ADICIONAR
+=================================== */
+
+function adicionarRecurso() {
 
     const tipo =
     document.getElementById("tipo").value;
 
     const qtd =
-    Number(document.getElementById("quantidade").value);
+    Number(
+        document.getElementById(
+            "quantidade"
+        ).value
+    );
 
-    if(qtd <= 0){
-        alert("Digite um valor válido.");
+    if (qtd <= 0) {
+
+        alert("Quantidade inválida.");
         return;
+
     }
 
     banco.recursos[tipo] += qtd;
-    salvarDados();
 
     banco.historico.push(
         `➕ ${qtd} em ${tipo}`
     );
 
+    enviarSMN(
+        `➕ ${qtd} ${tipo} adicionados`
+    );
+
+    salvarDados();
+
     recursos();
+
 }
 
-function removerRecurso(){
+/* ===================================
+REMOVER
+=================================== */
+
+function removerRecurso() {
 
     const tipo =
     document.getElementById("tipo").value;
 
     const qtd =
-    Number(document.getElementById("quantidade").value);
+    Number(
+        document.getElementById(
+            "quantidade"
+        ).value
+    );
 
-    if(qtd <= 0){
-        alert("Digite um valor válido.");
+    if (qtd <= 0) {
+
+        alert("Quantidade inválida.");
         return;
+
     }
 
-    if(banco.recursos[tipo] < qtd){
-        
-        alert("Recursos insuficientes.");
+    if (banco.recursos[tipo] < qtd) {
+
+        alert(
+            "Recursos insuficientes."
+        );
+
         return;
+
     }
 
     banco.recursos[tipo] -= qtd;
-    salvarDados();
 
     banco.historico.push(
         `➖ ${qtd} em ${tipo}`
     );
 
+    enviarSMN(
+        `➖ ${qtd} ${tipo} removidos`
+    );
+
+    salvarDados();
+
     recursos();
+
 }
 
-function editarRecurso(){
+/* ===================================
+EDITAR
+=================================== */
+
+function editarRecurso() {
 
     const tipo =
     document.getElementById("tipo").value;
 
     const qtd =
-    Number(document.getElementById("quantidade").value);
+    Number(
+        document.getElementById(
+            "quantidade"
+        ).value
+    );
 
-    if(qtd < 0){
-        alert("Digite um valor válido.");
+    if (qtd < 0) {
+
+        alert("Valor inválido.");
         return;
+
     }
 
     banco.recursos[tipo] = qtd;
-    salvarDados();
 
     banco.historico.push(
-        `✏️ ${tipo} definido para ${qtd}`
+        `✏️ ${tipo} alterado para ${qtd}`
     );
 
+    enviarSMN(
+        `✏️ ${tipo} atualizado para ${qtd}`
+    );
+
+    salvarDados();
+
     recursos();
+
 }
 
-/* =====================================
-SIMPATIZANTES
-===================================== */
+/* ===================================
+EXCLUIR
+=================================== */
 
-function simpatizantes(){
+function excluirRecurso() {
+
+    const tipo =
+    document.getElementById("tipo").value;
+
+    if (
+        !confirm(
+            `Excluir ${tipo}?`
+        )
+    ) return;
+
+    delete banco.recursos[tipo];
+
+    banco.historico.push(
+        `🗑️ Recurso removido: ${tipo}`
+    );
+
+    enviarSMN(
+        `🗑️ Recurso removido: ${tipo}`
+    );
+
+    salvarDados();
+
+    recursos();
+
+}
+
+/* ===================================
+SIMPATIZANTES
+=================================== */
+
+function simpatizantes() {
 
     conteudo.innerHTML = `
 
-    <div class="titulo">
-        Simpatizantes
-    </div>
-
-    <div class="card">
-
-        <h3>Total</h3>
-
-        <div class="valor">
-            ${banco.simpatizantes}
+        <div class="titulo">
+            Simpatizantes
         </div>
 
-        <br>
+        <div class="card">
 
-        <button
-        class="botao"
-        onclick="novoSimpatizante()">
-            Adicionar
-        </button>
+            <h3>Total</h3>
 
-    </div>
+            <div class="valor">
+                ${banco.simpatizantes}
+            </div>
+
+            <br>
+
+            <button
+            class="botao"
+            onclick="novoSimpatizante()">
+                ➕ Adicionar
+            </button>
+
+        </div>
 
     `;
+
 }
 
-function novoSimpatizante(){
+function novoSimpatizante() {
 
     banco.simpatizantes++;
-    salvarDados();
 
     banco.historico.push(
+        "👥 Novo simpatizante"
+    );
+
+    enviarSMN(
         "👥 Novo simpatizante registrado"
     );
 
+    salvarDados();
+
     simpatizantes();
+
 }
 
-/* =====================================
+/* ===================================
 HISTÓRICO
-===================================== */
+=================================== */
 
-function historico(){
+function historico() {
 
-    let lista="";
+    let lista = "";
 
-    banco.historico.reverse().forEach(item=>{
+    for (
+        let i =
+        banco.historico.length - 1;
+
+        i >= 0;
+
+        i--
+    ) {
 
         lista += `
+
             <div class="item">
-                ${item}
+                ${banco.historico[i]}
             </div>
+
         `;
 
-    });
+    }
 
     conteudo.innerHTML = `
 
-    <div class="titulo">
-        Histórico
-    </div>
+        <div class="titulo">
+            Histórico
+        </div>
 
-    <div class="lista">
+        <div class="lista">
 
-        ${lista || "Sem registros"}
+            ${
+                lista ||
+                "Sem registros."
+            }
 
-    </div>
+        </div>
 
     `;
+
 }
 
-function resetarSistema(){
+/* ===================================
+RESET
+=================================== */
 
-    if(confirm("Apagar todos os dados?")){
+function resetarSistema() {
 
-        localStorage.removeItem("sam_v2");
+    if (
+        confirm(
+            "Apagar todos os dados?"
+        )
+    ) {
+
+        localStorage.removeItem(
+            "sam_v2"
+        );
 
         location.reload();
 
@@ -542,14 +706,66 @@ function resetarSistema(){
 
 }
 
-/* =====================================
-INICIAR
-===================================== */
+async function criarEstruturaSAM() {
+
+    const snapshot =
+    await get(
+        ref(database,"sam")
+    );
+
+    if(snapshot.exists()){
+
+        console.log("SAM já existe");
+        return;
+
+    }
+
+    await set(
+        ref(database,"sam"),
+        {
+            recursos:{
+                dinheiro:10000,
+                alimentos:500,
+                combustivel:250,
+                metal:100,
+                suprimentos:75
+            },
+
+            simpatizantes:20,
+
+            historico:{}
+        }
+    );
+
+    console.log("Estrutura criada");
+
+}
+
+/* ===================================
+INICIALIZAÇÃO
+=================================== */
+const app =
+initializeApp(firebaseConfig);
+
+const database =
+getDatabase(app);
 
 carregarDados();
-dashboard();
+criarEstruturaSAM();
 
+dashboard();
 </script>
 
+<script type="module">
+    import { initializeApp }
+from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+
+import {
+    getDatabase,
+    ref,
+    push
+}
+from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
+</script>
 </body>
 </html>
