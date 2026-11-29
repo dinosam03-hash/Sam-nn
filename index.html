@@ -92,7 +92,7 @@ input,select{padding:11px 12px;border-radius:8px;font-size:14px;background:#0f17
       messagingSenderId: "1067337138111",
       appId: "1:1067337138111:web:f04a9afc96892ec9a3ab0a"
     };
-    
+
 const DB = "https://nova-nexus-smn-default-rtdb.firebaseio.com";
 const SAM_URL = DB + "/sam.json";
 
@@ -176,6 +176,34 @@ function normalizarDados(raw){
     simpatizantes: Number(d.simpatizantes) || 0,
     historico
   };
+}
+async function enviarSMN(texto){
+
+  try{
+
+    const r = await fetch(
+      DB + "/smn/canais/sistema/" + Date.now() + ".json",
+      {
+        method:"PUT",
+        headers:{
+          "Content-Type":"application/json"
+        },
+        body:JSON.stringify({
+          autor:"SAM",
+          texto:texto,
+          data:agora()
+        })
+      }
+    );
+
+    if(!r.ok){
+      throw new Error("Erro ao enviar");
+    }
+
+  }catch(err){
+    console.error(err);
+  }
+
 }
 
 async function carregar(){
@@ -288,6 +316,9 @@ async function adicionarRecurso(){
   if (!Number.isFinite(n) || n <= 0) return alert("Quantidade inválida");
   banco.recursos[tipo] += n;
   addHistorico(`➕ +${n} em ${labelRecurso(tipo)} → ${banco.recursos[tipo]}`);
+  await enviarSMN(
+  `➕ ${n} adicionados em ${labelRecurso(tipo)}`
+);
   await salvar();
   recursos();
 }
@@ -304,6 +335,9 @@ async function removerRecurso(){
   } else {
     banco.recursos[tipo] -= n;
     addHistorico(`➖ -${n} em ${labelRecurso(tipo)} → ${banco.recursos[tipo]}`);
+    await enviarSMN(
+  `➖ ${n} removidos de ${labelRecurso(tipo)}`
+);
   }
   await salvar();
   recursos();
@@ -329,6 +363,9 @@ async function criarRecurso(){
   banco.recursos[chave] = 0;
   NOMES[chave] = "📦 " + nome.trim();
   addHistorico(`🆕 Recurso criado: ${nome.trim()}`);
+  await enviarSMN(
+  `📦 Novo recurso criado: ${nome.trim()}`
+);
   await salvar();
   recursos();
 }
@@ -372,6 +409,9 @@ async function definirSimp(){
   if (!Number.isFinite(v) || v < 0) return alert("Inválido");
   banco.simpatizantes = Math.floor(v);
   addHistorico(`✏️ Simpatizantes = ${banco.simpatizantes}`);
+  await enviarSMN(
+  "👥 Novo simpatizante registrado"
+);
   await salvar();
   simpatizantes();
 }
