@@ -177,34 +177,6 @@ function normalizarDados(raw){
     historico
   };
 }
-async function enviarSMN(texto){
-
-  try{
-
-    const r = await fetch(
-      DB + "/smn/canais/sistema/" + Date.now() + ".json",
-      {
-        method:"PUT",
-        headers:{
-          "Content-Type":"application/json"
-        },
-        body:JSON.stringify({
-          autor:"SAM",
-          texto:texto,
-          data:agora()
-        })
-      }
-    );
-
-    if(!r.ok){
-      throw new Error("Erro ao enviar");
-    }
-
-  }catch(err){
-    console.error(err);
-  }
-
-}
 
 async function carregar(){
   try{
@@ -268,6 +240,41 @@ function listaHistorico(){
   return arr;
 }
 
+async function enviarSMN(texto){
+
+  try{
+
+    const id =
+    "m" + Date.now();
+
+    const mensagem = {
+      autor: "SAM",
+      texto: texto,
+      data: agora()
+    };
+
+    await fetch(
+      DB + "/smn/canais/sistema/" + id + ".json",
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type":"application/json"
+        },
+        body: JSON.stringify(mensagem)
+      }
+    );
+
+  }catch(err){
+
+    console.error(
+      "Erro ao enviar ao SMN:",
+      err
+    );
+
+  }
+
+}
+
 function dashboard(){
   let cards = "";
   for (const k in banco.recursos){
@@ -310,74 +317,183 @@ function qtd(){
 }
 
 async function adicionarRecurso(){
-  const tipo = document.getElementById("tipo")?.value;
-  const n = qtd();
-  if (!tipo || !banco.recursos.hasOwnProperty(tipo)) return alert("Recurso inválido");
-  if (!Number.isFinite(n) || n <= 0) return alert("Quantidade inválida");
-  banco.recursos[tipo] += n;
-  addHistorico(`➕ +${n} em ${labelRecurso(tipo)} → ${banco.recursos[tipo]}`);
-  await enviarSMN(
-  `➕ ${n} adicionados em ${labelRecurso(tipo)}`
-);
-  await salvar();
-  recursos();
-}
 
-async function removerRecurso(){
-  const tipo = document.getElementById("tipo")?.value;
+  const tipo =
+  document.getElementById("tipo").value;
+
   const n = qtd();
-  if (!tipo || !banco.recursos.hasOwnProperty(tipo)) return alert("Recurso inválido");
-  if (!Number.isFinite(n) || n <= 0) return alert("Quantidade inválida");
-  if (banco.recursos[tipo] - n < 0) {
-    if (!confirm("Ficaria negativo. Zerar?")) return;
-    addHistorico(`➖ ${labelRecurso(tipo)} zerado`);
-    banco.recursos[tipo] = 0;
-  } else {
-    banco.recursos[tipo] -= n;
-    addHistorico(`➖ -${n} em ${labelRecurso(tipo)} → ${banco.recursos[tipo]}`);
-    await enviarSMN(
-  `➖ ${n} removidos de ${labelRecurso(tipo)}`
-);
+
+  if(
+    !tipo ||
+    !banco.recursos.hasOwnProperty(tipo)
+  ){
+    return alert("Recurso inválido");
   }
-  await salvar();
-  recursos();
-}
 
-async function editarRecurso(){
-  const tipo = document.getElementById("tipo")?.value;
-  const n = qtd();
-  if (!tipo || !banco.recursos.hasOwnProperty(tipo)) return alert("Recurso inválido");
-  if (!Number.isFinite(n) || n < 0) return alert("Valor inválido");
-  banco.recursos[tipo] = n;
-  addHistorico(`✏️ ${labelRecurso(tipo)} = ${n}`);
-  await salvar();
-  recursos();
-}
+  if(
+    !Number.isFinite(n) ||
+    n <= 0
+  ){
+    return alert("Quantidade inválida");
+  }
 
-async function criarRecurso(){
-  const nome = prompt("Nome do recurso:");
-  if (!nome) return;
-  const chave = norm(nome).replace(/\s+/g, "_");
-  if (!chave) return alert("Nome inválido");
-  if (banco.recursos[chave] != null) return alert("Já existe");
-  banco.recursos[chave] = 0;
-  NOMES[chave] = "📦 " + nome.trim();
-  addHistorico(`🆕 Recurso criado: ${nome.trim()}`);
+  banco.recursos[tipo] += n;
+
+  addHistorico(
+    `➕ +${n} em ${labelRecurso(tipo)}`
+  );
+
+  await salvar();
+
   await enviarSMN(
-  `📦 Novo recurso criado: ${nome.trim()}`
-);
-  await salvar();
+    `➕ ${n} adicionados em ${labelRecurso(tipo)}`
+  );
+
   recursos();
+
+}
+async function removerRecurso(){
+
+  const tipo =
+  document.getElementById("tipo").value;
+
+  const n = qtd();
+
+  if(
+    !tipo ||
+    !banco.recursos.hasOwnProperty(tipo)
+  ){
+    return alert("Recurso inválido");
+  }
+
+  if(
+    !Number.isFinite(n) ||
+    n <= 0
+  ){
+    return alert("Quantidade inválida");
+  }
+
+  if(
+    banco.recursos[tipo] - n < 0
+  ){
+    return alert(
+      "Recursos insuficientes."
+    );
+  }
+
+  banco.recursos[tipo] -= n;
+
+  addHistorico(
+    `➖ -${n} em ${labelRecurso(tipo)}`
+  );
+
+  await salvar();
+
+  await enviarSMN(
+    `➖ ${n} removidos de ${labelRecurso(tipo)}`
+  );
+
+  recursos();
+
+}
+async function editarRecurso(){
+
+  const tipo =
+  document.getElementById("tipo").value;
+
+  const n = qtd();
+
+  if(
+    !tipo ||
+    !banco.recursos.hasOwnProperty(tipo)
+  ){
+    return alert("Recurso inválido");
+  }
+
+  if(
+    !Number.isFinite(n) ||
+    n < 0
+  ){
+    return alert("Valor inválido");
+  }
+
+  banco.recursos[tipo] = n;
+
+  addHistorico(
+    `✏️ ${labelRecurso(tipo)} = ${n}`
+  );
+
+  await salvar();
+
+  await enviarSMN(
+    `✏️ ${labelRecurso(tipo)} atualizado para ${n}`
+  );
+
+  recursos();
+
+}
+async function criarRecurso(){
+
+  const nome =
+  prompt("Nome do recurso:");
+
+  if(!nome) return;
+
+  const chave =
+  norm(nome).replace(/\s+/g,"_");
+
+  if(!chave)
+    return alert("Nome inválido");
+
+  if(banco.recursos[chave] != null)
+    return alert("Já existe");
+
+  banco.recursos[chave] = 0;
+
+  NOMES[chave] =
+  "📦 " + nome.trim();
+
+  addHistorico(
+    `🆕 Recurso criado: ${nome.trim()}`
+  );
+
+  await salvar();
+
+  await enviarSMN(
+    `📦 Novo recurso criado: ${nome.trim()}`
+  );
+
+  recursos();
+
 }
 
 async function excluirRecurso(){
-  const tipo = document.getElementById("tipo")?.value;
-  if (!tipo || !banco.recursos.hasOwnProperty(tipo)) return alert("Recurso inválido");
-  if (!confirm("Excluir " + labelRecurso(tipo) + "?")) return;
+
+  const tipo =
+  document.getElementById("tipo").value;
+
+  if(
+    !confirm(
+      "Excluir " +
+      labelRecurso(tipo) +
+      "?"
+    )
+  ) return;
+
   delete banco.recursos[tipo];
-  addHistorico(`🗑️ ${labelRecurso(tipo)} removido`);
+
+  addHistorico(
+    `🗑️ ${labelRecurso(tipo)} removido`
+  );
+
   await salvar();
+
+  await enviarSMN(
+    `🗑️ Recurso removido: ${labelRecurso(tipo)}`
+  );
+
   recursos();
+
 }
 
 function simpatizantes(){
@@ -402,6 +518,11 @@ async function mudarSimp(delta){
   addHistorico(delta > 0 ? "👥 +1 simpatizante" : "👥 -1 simpatizante");
   await salvar();
   simpatizantes();
+  await enviarSMN(
+  delta > 0
+    ? "👥 Novo simpatizante registrado"
+    : "👥 Simpatizante removido"
+);
 }
 
 async function definirSimp(){
