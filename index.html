@@ -273,24 +273,27 @@ function listaHistorico(){
 
 async function enviarSMN(texto){
   try {
-    const id = "m" + Date.now();
-    await fetch(DB + "/smn/canais/sistema/" + id + ".json", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        uid: "sistema",
-        nome: "SAM",
-        cargo: "Sistema",
-        texto: texto,
-        createdAt: Date.now(),
-        reacoes: {}
-      })
-    });
-  } catch (err) {
-    console.error("Erro ao enviar ao SMN:", err);
+    const r = await fetch(
+      "https://nova-nexus-smn-default-rtdb.firebaseio.com/smn/canais/sistema/msgs.json",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          uid: "sistema",
+          nome: "SAM",
+          cargo: "Sistema",
+          texto: String(texto),
+          createdAt: Date.now(),
+          reacoes: {}
+        })
+      }
+    );
+    console.log("SMN status:", r.status);
+    if (!r.ok) console.log(await r.text());
+  } catch (e) {
+    console.error(e);
   }
 }
-
 function dashboard(){
   let cards = "";
   for (const k in banco.recursos) {
