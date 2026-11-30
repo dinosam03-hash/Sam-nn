@@ -278,9 +278,12 @@ async function enviarSMN(texto){
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        autor: "SAM",
+        uid: "sistema",
+        nome: "SAM",
+        cargo: "Sistema",
         texto: texto,
-        data: agora()
+        createdAt: Date.now(),
+        reacoes: {}
       })
     });
   } catch (err) {
