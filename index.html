@@ -83,16 +83,6 @@ input,select{padding:11px 12px;border-radius:8px;font-size:14px;background:#0f17
 </div>
 
 <script>
-   const firebaseConfig = {
-      apiKey: "AIzaSyD1YbeRE0XMD4HZn-3hulQYuHa10nXFeoQ",
-      authDomain: "nova-nexus-smn.firebaseapp.com",
-      databaseURL: "https://nova-nexus-smn-default-rtdb.firebaseio.com",
-      projectId: "nova-nexus-smn",
-      storageBucket: "nova-nexus-smn.firebasestorage.app",
-      messagingSenderId: "1067337138111",
-      appId: "1:1067337138111:web:f04a9afc96892ec9a3ab0a"
-    };
-
 const DB = "https://nova-nexus-smn-default-rtdb.firebaseio.com";
 const SAM_URL = DB + "/sam.json";
 
@@ -141,15 +131,29 @@ Object.keys(SENHAS).forEach(n => {
 });
 
 function norm(s){
-  return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().replace(/\s+/g," ");
+  return String(s || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .replace(/\s+/g, " ");
 }
-function title(s){ return String(s||"").replace(/\b\w/g, c => c.toUpperCase()); }
-function labelRecurso(k){ return NOMES[k] || ("📦 " + k); }
+function title(s){
+  return String(s || "").replace(/\b\w/g, c => c.toUpperCase());
+}
+function labelRecurso(k){
+  return NOMES[k] || ("📦 " + k);
+}
 function agora(){
-  try { return new Date().toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}); }
-  catch { return new Date().toLocaleString("pt-BR"); }
+  try {
+    return new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
+  } catch {
+    return new Date().toLocaleString("pt-BR");
+  }
 }
-function msg(t){ document.getElementById("msg").textContent = t || ""; }
+function msg(t){
+  document.getElementById("msg").textContent = t || "";
+}
 function setConn(on){
   const el = document.getElementById("conn");
   el.className = on ? "on" : "off";
@@ -158,18 +162,28 @@ function setConn(on){
 
 function normalizarDados(raw){
   const d = raw && typeof raw === "object" ? raw : {};
-  const recursos = (d.recursos && typeof d.recursos === "object") ? d.recursos : { ...PADRAO.recursos };
-  // se recursos veio vazio, usa padrão
-  if (!Object.keys(recursos).length) Object.assign(recursos, PADRAO.recursos);
+
+  let recursos = (d.recursos && typeof d.recursos === "object" && !Array.isArray(d.recursos))
+    ? { ...d.recursos }
+    : { ...PADRAO.recursos };
+
+  if (!Object.keys(recursos).length) {
+    recursos = { ...PADRAO.recursos };
+  }
 
   let historico = d.historico;
   if (Array.isArray(historico)) {
-    // converte array antigo -> objeto
     const obj = {};
-    historico.forEach((h, i) => { obj["a"+i] = typeof h === "string" ? { texto:h, em:"—", por:"—" } : h; });
+    historico.forEach((h, i) => {
+      obj["a" + i] = typeof h === "string"
+        ? { texto: h, em: "—", por: "—" }
+        : h;
+    });
     historico = obj;
   }
-  if (!historico || typeof historico !== "object") historico = {};
+  if (!historico || typeof historico !== "object" || Array.isArray(historico)) {
+    historico = {};
+  }
 
   return {
     recursos,
@@ -179,22 +193,23 @@ function normalizarDados(raw){
 }
 
 async function carregar(){
-  try{
+  try {
     const r = await fetch(SAM_URL + "?t=" + Date.now());
     if (!r.ok) throw new Error("HTTP " + r.status);
     const raw = await r.json();
+
     if (raw == null) {
-      // cria estrutura inicial no RTDB
       banco = JSON.parse(JSON.stringify(PADRAO));
       await salvar(true);
     } else {
       banco = normalizarDados(raw);
-      // se faltava recursos no servidor, grava
-      if (!raw.recursos || !Object.keys(raw.recursos||{}).length) await salvar(true);
+      if (!raw.recursos || !Object.keys(raw.recursos || {}).length) {
+        await salvar(true);
+      }
     }
     setConn(true);
     return true;
-  }catch(e){
+  } catch (e) {
     console.error(e);
     setConn(false);
     msg("Erro ao ler RTDB: " + e.message);
@@ -203,31 +218,44 @@ async function carregar(){
 }
 
 async function salvar(silencioso){
-  try{
+  try {
+    // garante tipos certos antes de gravar
+    if (!banco.historico || typeof banco.historico !== "object" || Array.isArray(banco.historico)) {
+      banco.historico = {};
+    }
+    if (!banco.recursos || typeof banco.recursos !== "object" || Array.isArray(banco.recursos)) {
+      banco.recursos = { ...PADRAO.recursos };
+    }
+
     const r = await fetch(SAM_URL, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(banco)
+      body: JSON.stringify({
+        recursos: banco.recursos,
+        simpatizantes: Number(banco.simpatizantes) || 0,
+        historico: banco.historico
+      })
     });
     if (!r.ok) throw new Error("HTTP " + r.status);
     setConn(true);
     if (!silencioso) msg("Salvo no Firebase.");
-  }catch(e){
+  } catch (e) {
     console.error(e);
     setConn(false);
-    msg("Erro ao salvar: " + e.message);
+    msg("Erro ao salvar: " + e.message + " (veja Rules do RTDB)");
   }
 }
 
 function addHistorico(texto){
-  if (!banco.historico || typeof banco.historico !== "object") banco.historico = {};
-  const id = "h" + Date.now() + "_" + Math.floor(Math.random()*1000);
+  if (!banco.historico || typeof banco.historico !== "object" || Array.isArray(banco.historico)) {
+    banco.historico = {};
+  }
+  const id = "h" + Date.now() + "_" + Math.floor(Math.random() * 1000);
   banco.historico[id] = {
-    texto,
+    texto: String(texto),
     em: agora(),
     por: user?.nome || "Sistema"
   };
-  // limita ~100 entradas
   const ids = Object.keys(banco.historico).sort();
   if (ids.length > 100) {
     ids.slice(0, ids.length - 100).forEach(k => delete banco.historico[k]);
@@ -235,49 +263,34 @@ function addHistorico(texto){
 }
 
 function listaHistorico(){
-  const arr = Object.entries(banco.historico || {}).map(([id, h]) => ({ id, ...(typeof h === "string" ? { texto:h, em:"—", por:"—" } : h) }));
-  arr.sort((a,b) => String(b.em).localeCompare(String(a.em)) || String(b.id).localeCompare(String(a.id)));
+  const arr = Object.entries(banco.historico || {}).map(([id, h]) => ({
+    id,
+    ...(typeof h === "string" ? { texto: h, em: "—", por: "—" } : h)
+  }));
+  arr.sort((a, b) => String(b.id).localeCompare(String(a.id)));
   return arr;
 }
 
 async function enviarSMN(texto){
-
-  try{
-
-    const id =
-    "m" + Date.now();
-
-    const mensagem = {
-      autor: "SAM",
-      texto: texto,
-      data: agora()
-    };
-
-    await fetch(
-      DB + "/smn/canais/sistema/" + id + ".json",
-      {
-        method: "PUT",
-        headers: {
-          "Content-Type":"application/json"
-        },
-        body: JSON.stringify(mensagem)
-      }
-    );
-
-  }catch(err){
-
-    console.error(
-      "Erro ao enviar ao SMN:",
-      err
-    );
-
+  try {
+    const id = "m" + Date.now();
+    await fetch(DB + "/smn/canais/sistema/" + id + ".json", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        autor: "SAM",
+        texto: texto,
+        data: agora()
+      })
+    });
+  } catch (err) {
+    console.error("Erro ao enviar ao SMN:", err);
   }
-
 }
 
 function dashboard(){
   let cards = "";
-  for (const k in banco.recursos){
+  for (const k in banco.recursos) {
     cards += `<div class="card"><h3>${labelRecurso(k)}</h3><div class="valor">${banco.recursos[k]}</div></div>`;
   }
   document.getElementById("conteudo").innerHTML = `
@@ -293,7 +306,7 @@ function dashboard(){
 
 function recursos(){
   let cards = "", opcoes = "";
-  for (const k in banco.recursos){
+  for (const k in banco.recursos) {
     cards += `<div class="card"><h3>${labelRecurso(k)}</h3><div class="valor">${banco.recursos[k]}</div></div>`;
     opcoes += `<option value="${k}">${labelRecurso(k)}</option>`;
   }
@@ -317,183 +330,70 @@ function qtd(){
 }
 
 async function adicionarRecurso(){
-
-  const tipo =
-  document.getElementById("tipo").value;
-
+  const tipo = document.getElementById("tipo")?.value;
   const n = qtd();
-
-  if(
-    !tipo ||
-    !banco.recursos.hasOwnProperty(tipo)
-  ){
-    return alert("Recurso inválido");
-  }
-
-  if(
-    !Number.isFinite(n) ||
-    n <= 0
-  ){
-    return alert("Quantidade inválida");
-  }
+  if (!tipo || !banco.recursos.hasOwnProperty(tipo)) return alert("Recurso inválido");
+  if (!Number.isFinite(n) || n <= 0) return alert("Quantidade inválida");
 
   banco.recursos[tipo] += n;
-
-  addHistorico(
-    `➕ +${n} em ${labelRecurso(tipo)}`
-  );
-
+  addHistorico(`➕ +${n} em ${labelRecurso(tipo)}`);
   await salvar();
-
-  await enviarSMN(
-    `➕ ${n} adicionados em ${labelRecurso(tipo)}`
-  );
-
+  await enviarSMN(`➕ ${n} adicionados em ${labelRecurso(tipo)}`);
   recursos();
-
 }
+
 async function removerRecurso(){
-
-  const tipo =
-  document.getElementById("tipo").value;
-
+  const tipo = document.getElementById("tipo")?.value;
   const n = qtd();
-
-  if(
-    !tipo ||
-    !banco.recursos.hasOwnProperty(tipo)
-  ){
-    return alert("Recurso inválido");
-  }
-
-  if(
-    !Number.isFinite(n) ||
-    n <= 0
-  ){
-    return alert("Quantidade inválida");
-  }
-
-  if(
-    banco.recursos[tipo] - n < 0
-  ){
-    return alert(
-      "Recursos insuficientes."
-    );
-  }
+  if (!tipo || !banco.recursos.hasOwnProperty(tipo)) return alert("Recurso inválido");
+  if (!Number.isFinite(n) || n <= 0) return alert("Quantidade inválida");
+  if (banco.recursos[tipo] - n < 0) return alert("Recursos insuficientes.");
 
   banco.recursos[tipo] -= n;
-
-  addHistorico(
-    `➖ -${n} em ${labelRecurso(tipo)}`
-  );
-
+  addHistorico(`➖ -${n} em ${labelRecurso(tipo)}`);
   await salvar();
-
-  await enviarSMN(
-    `➖ ${n} removidos de ${labelRecurso(tipo)}`
-  );
-
+  await enviarSMN(`➖ ${n} removidos de ${labelRecurso(tipo)}`);
   recursos();
-
 }
+
 async function editarRecurso(){
-
-  const tipo =
-  document.getElementById("tipo").value;
-
+  const tipo = document.getElementById("tipo")?.value;
   const n = qtd();
-
-  if(
-    !tipo ||
-    !banco.recursos.hasOwnProperty(tipo)
-  ){
-    return alert("Recurso inválido");
-  }
-
-  if(
-    !Number.isFinite(n) ||
-    n < 0
-  ){
-    return alert("Valor inválido");
-  }
+  if (!tipo || !banco.recursos.hasOwnProperty(tipo)) return alert("Recurso inválido");
+  if (!Number.isFinite(n) || n < 0) return alert("Valor inválido");
 
   banco.recursos[tipo] = n;
-
-  addHistorico(
-    `✏️ ${labelRecurso(tipo)} = ${n}`
-  );
-
+  addHistorico(`✏️ ${labelRecurso(tipo)} = ${n}`);
   await salvar();
-
-  await enviarSMN(
-    `✏️ ${labelRecurso(tipo)} atualizado para ${n}`
-  );
-
+  await enviarSMN(`✏️ ${labelRecurso(tipo)} atualizado para ${n}`);
   recursos();
-
 }
+
 async function criarRecurso(){
-
-  const nome =
-  prompt("Nome do recurso:");
-
-  if(!nome) return;
-
-  const chave =
-  norm(nome).replace(/\s+/g,"_");
-
-  if(!chave)
-    return alert("Nome inválido");
-
-  if(banco.recursos[chave] != null)
-    return alert("Já existe");
+  const nome = prompt("Nome do recurso:");
+  if (!nome) return;
+  const chave = norm(nome).replace(/\s+/g, "_");
+  if (!chave) return alert("Nome inválido");
+  if (banco.recursos[chave] != null) return alert("Já existe");
 
   banco.recursos[chave] = 0;
-
-  NOMES[chave] =
-  "📦 " + nome.trim();
-
-  addHistorico(
-    `🆕 Recurso criado: ${nome.trim()}`
-  );
-
+  NOMES[chave] = "📦 " + nome.trim();
+  addHistorico(`🆕 Recurso criado: ${nome.trim()}`);
   await salvar();
-
-  await enviarSMN(
-    `📦 Novo recurso criado: ${nome.trim()}`
-  );
-
+  await enviarSMN(`📦 Novo recurso criado: ${nome.trim()}`);
   recursos();
-
 }
 
 async function excluirRecurso(){
-
-  const tipo =
-  document.getElementById("tipo").value;
-
-  if(
-    !confirm(
-      "Excluir " +
-      labelRecurso(tipo) +
-      "?"
-    )
-  ) return;
+  const tipo = document.getElementById("tipo")?.value;
+  if (!tipo || !banco.recursos.hasOwnProperty(tipo)) return alert("Recurso inválido");
+  if (!confirm("Excluir " + labelRecurso(tipo) + "?")) return;
 
   delete banco.recursos[tipo];
-
-  addHistorico(
-    `🗑️ ${labelRecurso(tipo)} removido`
-  );
-
+  addHistorico(`🗑️ ${labelRecurso(tipo)} removido`);
   await salvar();
-
-  await enviarSMN(
-    `🗑️ Recurso removido: ${labelRecurso(tipo)}`
-  );
-
+  await enviarSMN(`🗑️ Recurso removido: ${labelRecurso(tipo)}`);
   recursos();
-
 }
 
 function simpatizantes(){
@@ -517,12 +417,8 @@ async function mudarSimp(delta){
   banco.simpatizantes = n;
   addHistorico(delta > 0 ? "👥 +1 simpatizante" : "👥 -1 simpatizante");
   await salvar();
+  await enviarSMN(delta > 0 ? "👥 Novo simpatizante registrado" : "👥 Simpatizante removido");
   simpatizantes();
-  await enviarSMN(
-  delta > 0
-    ? "👥 Novo simpatizante registrado"
-    : "👥 Simpatizante removido"
-);
 }
 
 async function definirSimp(){
@@ -530,30 +426,31 @@ async function definirSimp(){
   if (!Number.isFinite(v) || v < 0) return alert("Inválido");
   banco.simpatizantes = Math.floor(v);
   addHistorico(`✏️ Simpatizantes = ${banco.simpatizantes}`);
-  await enviarSMN(
-  "👥 Novo simpatizante registrado"
-);
   await salvar();
+  await enviarSMN(`✏️ Simpatizantes definidos: ${banco.simpatizantes}`);
   simpatizantes();
 }
 
 function historico(){
   const arr = listaHistorico();
-  let lista = arr.map(h => `<div class="item">${h.texto}<small>${h.em || "—"} • ${h.por || "—"}</small></div>`).join("");
+  const lista = arr.map(h =>
+    `<div class="item">${h.texto}<small>${h.em || "—"} • ${h.por || "—"}</small></div>`
+  ).join("");
   document.getElementById("conteudo").innerHTML = `
     <div class="titulo">Histórico</div>
-    <div class="sub">sam/historico (objeto no RTDB — array vazio não aparece no console)</div>
+    <div class="sub">sam/historico (objeto no RTDB)</div>
     <div class="lista">${lista || '<div class="empty">Sem registros ainda. Faça uma ação em Recursos.</div>'}</div>`;
 }
 
 async function resetarSistema(){
-  if (!user || !["samuel","leonardo","talles"].includes(norm(user.nome))) {
+  if (!user || !["samuel", "leonardo", "talles"].includes(norm(user.nome))) {
     return alert("Só Pilares podem resetar.");
   }
   if (!confirm("Apagar dados do SAM no Firebase e voltar ao padrão?")) return;
   banco = JSON.parse(JSON.stringify(PADRAO));
   addHistorico("☠️ Sistema resetado");
   await salvar();
+  await enviarSMN("☠️ SAM resetado pelos Pilares");
   dashboard();
 }
 
@@ -562,6 +459,7 @@ async function login(){
   const senha = document.getElementById("loginSenha").value;
   const err = document.getElementById("loginErro");
   err.textContent = "";
+
   const key = Object.keys(SENHAS).find(k => norm(k) === norm(nome));
   if (!key) { err.textContent = "Membro não encontrado."; return; }
   if (senha !== SENHAS[key]) { err.textContent = "Senha incorreta."; return; }
@@ -574,20 +472,19 @@ async function login(){
   const ok = await carregar();
   if (ok) dashboard();
 
-  // atualiza a cada 8s
   if (pollTimer) clearInterval(pollTimer);
   pollTimer = setInterval(async () => {
     const pagina = document.getElementById("conteudo")?.innerHTML || "";
     await carregar();
-    // re-render leve só se estiver no dashboard
     if (pagina.includes("Dashboard")) dashboard();
   }, 8000);
 }
 
 document.getElementById("btnLogin").onclick = login;
-document.getElementById("loginSenha").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
+document.getElementById("loginSenha").addEventListener("keydown", e => {
+  if (e.key === "Enter") login();
+});
 
-// expõe funções dos botões onclick
 window.dashboard = dashboard;
 window.recursos = recursos;
 window.simpatizantes = simpatizantes;
