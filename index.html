@@ -73,8 +73,8 @@ input,select{padding:11px 12px;border-radius:8px;font-size:14px;background:#0f17
       <button onclick="recursos()">📦 Recursos</button>
       <button onclick="simpatizantes()">👥 Simpatizantes</button>
       <button onclick="historico()">📜 Histórico</button>
-      <button class="danger" onclick="resetarSistema()">☠️ Resetar sistema</button>
       <button onclick="telaSolicitacoesFinanceiras()">💰 Solicitações SGF</button>
+      <button class="danger" onclick="resetarSistema()">☠️ Resetar sistema</button>
     </div>
   </aside>
   <main class="main">
@@ -84,82 +84,12 @@ input,select{padding:11px 12px;border-radius:8px;font-size:14px;background:#0f17
 </div>
 
 <script>
-const NEXUS_URL = DB + "/nexus/eventos.json";
+// ===== CONSTANTES (DB ANTES de qualquer uso) =====
 const DB = "https://nova-nexus-smn-default-rtdb.firebaseio.com";
 const SAM_URL = DB + "/sam.json";
+const NEXUS_URL = DB + "/nexus/eventos.json";
 const SGF_SAM = DB + "/nexus/integracoes/sgf_sam";
 
-
-async function eventoNexus(tipo, dados) {
-  try {
-    await fetch(NEXUS_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        tipo: tipo,
-        origem: "sam",
-        timestamp: Date.now(),
-        dados: dados || {}
-      })
-    });
-  } catch (e) {
-    console.error(e);
-  }
-}
-
-async function criarSolicitacaoFinanceira(dados) {
-  const id = "sol_" + Date.now();
-  const payload = {
-    id: id,
-    origem: "sam",
-    status: "pendente",
-    tipo: dados.tipo || "compra",
-    titulo: dados.titulo || "",
-    descricao: dados.descricao || "",
-    valor: Number(dados.valor) || 0,
-    categoria: dados.categoria || "administrativo",
-    solicitante: dados.solicitante || "SAM",
-    cargoSolicitante: dados.cargoSolicitante || "",
-    criado: Date.now(),
-    atualizado: Date.now(),
-    decisaoSGF: null,
-    idMovimentoSGF: null
-  };
-
-  if (!payload.titulo || payload.valor <= 0) {
-    alert("Informe título e valor válidos.");
-    return null;
-  }
-
-  const r = await fetch(SGF_SAM + "/solicitacoes/" + id + ".json", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  });
-
-  if (!r.ok) {
-    alert("Erro ao enviar solicitação ao SGF.");
-    return null;
-  }
-
-  await eventoNexus("solicitacao_financeira", {
-    id: id,
-    titulo: payload.titulo,
-    valor: payload.valor,
-    solicitante: payload.solicitante
-  });
-
-  return payload;
-}
-
-async function listarSolicitacoesSAM() {
-  const r = await fetch(SGF_SAM + "/solicitacoes.json?t=" + Date.now());
-  const dados = await r.json();
-  if (!dados) return [];
-  return Object.values(dados).sort(function (a, b) {
-    return (b.criado || 0) - (a.criado || 0);
-  });
-}
 const SENHAS = {
   "samuel": "k9p2xm",
   "leonardo": "q7m4vz",
@@ -198,13 +128,14 @@ let user = null;
 let banco = JSON.parse(JSON.stringify(PADRAO));
 let pollTimer = null;
 
-Object.keys(SENHAS).forEach(n => {
+// datalist de login
+Object.keys(SENHAS).forEach(function (n) {
   const opt = document.createElement("option");
-  opt.value = n.replace(/\b\w/g, c => c.toUpperCase());
+  opt.value = n.replace(/\b\w/g, function (c) { return c.toUpperCase(); });
   document.getElementById("listaLogin").appendChild(opt);
 });
 
-function norm(s){
+function norm(s) {
   return String(s || "")
     .toLowerCase()
     .normalize("NFD")
@@ -212,43 +143,48 @@ function norm(s){
     .trim()
     .replace(/\s+/g, " ");
 }
-function title(s){
-  return String(s || "").replace(/\b\w/g, c => c.toUpperCase());
+
+function title(s) {
+  return String(s || "").replace(/\b\w/g, function (c) { return c.toUpperCase(); });
 }
-function labelRecurso(k){
+
+function labelRecurso(k) {
   return NOMES[k] || ("📦 " + k);
 }
-function agora(){
+
+function agora() {
   try {
     return new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
-  } catch {
+  } catch (e) {
     return new Date().toLocaleString("pt-BR");
   }
 }
-function msg(t){
+
+function msg(t) {
   document.getElementById("msg").textContent = t || "";
 }
-function setConn(on){
+
+function setConn(on) {
   const el = document.getElementById("conn");
   el.className = on ? "on" : "off";
   el.textContent = on ? "● ONLINE" : "● OFFLINE";
 }
 
-function normalizarDados(raw){
+function normalizarDados(raw) {
   const d = raw && typeof raw === "object" ? raw : {};
 
   let recursos = (d.recursos && typeof d.recursos === "object" && !Array.isArray(d.recursos))
-    ? { ...d.recursos }
-    : { ...PADRAO.recursos };
+    ? Object.assign({}, d.recursos)
+    : Object.assign({}, PADRAO.recursos);
 
   if (!Object.keys(recursos).length) {
-    recursos = { ...PADRAO.recursos };
+    recursos = Object.assign({}, PADRAO.recursos);
   }
 
   let historico = d.historico;
   if (Array.isArray(historico)) {
     const obj = {};
-    historico.forEach((h, i) => {
+    historico.forEach(function (h, i) {
       obj["a" + i] = typeof h === "string"
         ? { texto: h, em: "—", por: "—" }
         : h;
@@ -260,13 +196,133 @@ function normalizarDados(raw){
   }
 
   return {
-    recursos,
+    recursos: recursos,
     simpatizantes: Number(d.simpatizantes) || 0,
-    historico
+    historico: historico
   };
 }
 
-async function carregar(){
+async function eventoNexus(tipo, dados) {
+  try {
+    await fetch(NEXUS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tipo: tipo,
+        origem: "sam",
+        timestamp: Date.now(),
+        dados: dados || {}
+      })
+    });
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+async function criarSolicitacaoFinanceira(dados) {
+  const id = "sol_" + Date.now();
+  const payload = {
+    id: id,
+    origem: "sam",
+    status: "pendente",
+    tipo: dados.tipo || "compra",
+    titulo: dados.titulo || "",
+    descricao: dados.descricao || "",
+    valor: Number(dados.valor) || 0,
+    categoria: dados.categoria || "administrativo",
+    solicitante: dados.solicitante || (user && user.nome) || "SAM",
+    cargoSolicitante: dados.cargoSolicitante || "",
+    criado: Date.now(),
+    atualizado: Date.now(),
+    decisaoSGF: null,
+    idMovimentoSGF: null
+  };
+
+  if (!payload.titulo || payload.valor <= 0) {
+    alert("Informe título e valor válidos.");
+    return null;
+  }
+
+  const r = await fetch(SGF_SAM + "/solicitacoes/" + id + ".json", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+
+  if (!r.ok) {
+    alert("Erro ao enviar solicitação ao SGF.");
+    return null;
+  }
+
+  await eventoNexus("solicitacao_financeira", {
+    id: id,
+    titulo: payload.titulo,
+    valor: payload.valor,
+    solicitante: payload.solicitante
+  });
+
+  msg("Solicitação enviada ao SGF.");
+  return payload;
+}
+
+async function listarSolicitacoesSAM() {
+  try {
+    const r = await fetch(SGF_SAM + "/solicitacoes.json?t=" + Date.now());
+    const dados = await r.json();
+    if (!dados) return [];
+    return Object.values(dados).sort(function (a, b) {
+      return (b.criado || 0) - (a.criado || 0);
+    });
+  } catch (e) {
+    console.error(e);
+    return [];
+  }
+}
+
+async function telaSolicitacoesFinanceiras() {
+  const lista = await listarSolicitacoesSAM();
+
+  let html = lista.map(function (s) {
+    const cor =
+      s.status === "pago" || s.status === "aprovado" ? "#22c55e" :
+      s.status === "negado" ? "#ef4444" : "#fbbf24";
+
+    return (
+      '<div class="item">' +
+        "<b>" + s.titulo + "</b> — R$ " + Number(s.valor).toFixed(2) + "<br>" +
+        "Status: <b style='color:" + cor + "'>" + s.status + "</b><br>" +
+        "Por: " + (s.solicitante || "—") + "<br>" +
+        "<small>" + (s.descricao || "") + "</small>" +
+      "</div>"
+    );
+  }).join("") || '<div class="item">Nenhuma solicitação.</div>';
+
+  document.getElementById("conteudo").innerHTML =
+    '<div class="titulo">Solicitações Financeiras</div>' +
+    '<div class="sub">SAM → SGF</div>' +
+    '<div class="form">' +
+      '<input id="sfTitulo" placeholder="Título">' +
+      '<input id="sfValor" type="number" placeholder="Valor">' +
+      '<input id="sfDesc" placeholder="Descrição">' +
+      '<input id="sfSolicitante" placeholder="Seu nome" value="' + (user && user.nome ? user.nome : "") + '">' +
+      '<button class="botao" onclick="enviarSolicitacaoSAM()">Enviar ao SGF</button>' +
+    "</div><br>" +
+    '<div class="lista">' + html + "</div>";
+}
+
+async function enviarSolicitacaoSAM() {
+  await criarSolicitacaoFinanceira({
+    titulo: document.getElementById("sfTitulo").value.trim(),
+    valor: document.getElementById("sfValor").value,
+    descricao: document.getElementById("sfDesc").value.trim(),
+    solicitante: document.getElementById("sfSolicitante").value.trim() || (user && user.nome) || "SAM",
+    tipo: "compra",
+    categoria: "administrativo"
+  });
+  telaSolicitacoesFinanceiras();
+}
+
+async function carregar() {
   try {
     const r = await fetch(SAM_URL + "?t=" + Date.now());
     if (!r.ok) throw new Error("HTTP " + r.status);
@@ -291,14 +347,13 @@ async function carregar(){
   }
 }
 
-async function salvar(silencioso){
+async function salvar(silencioso) {
   try {
-    // garante tipos certos antes de gravar
     if (!banco.historico || typeof banco.historico !== "object" || Array.isArray(banco.historico)) {
       banco.historico = {};
     }
     if (!banco.recursos || typeof banco.recursos !== "object" || Array.isArray(banco.recursos)) {
-      banco.recursos = { ...PADRAO.recursos };
+      banco.recursos = Object.assign({}, PADRAO.recursos);
     }
 
     const r = await fetch(SAM_URL, {
@@ -320,7 +375,7 @@ async function salvar(silencioso){
   }
 }
 
-function addHistorico(texto){
+function addHistorico(texto) {
   if (!banco.historico || typeof banco.historico !== "object" || Array.isArray(banco.historico)) {
     banco.historico = {};
   }
@@ -328,174 +383,136 @@ function addHistorico(texto){
   banco.historico[id] = {
     texto: String(texto),
     em: agora(),
-    por: user?.nome || "Sistema"
+    por: (user && user.nome) || "Sistema"
   };
   const ids = Object.keys(banco.historico).sort();
   if (ids.length > 100) {
-    ids.slice(0, ids.length - 100).forEach(k => delete banco.historico[k]);
+    ids.slice(0, ids.length - 100).forEach(function (k) {
+      delete banco.historico[k];
+    });
   }
 }
 
-function listaHistorico(){
-  const arr = Object.entries(banco.historico || {}).map(([id, h]) => ({
-    id,
-    ...(typeof h === "string" ? { texto: h, em: "—", por: "—" } : h)
-  }));
-  arr.sort((a, b) => String(b.id).localeCompare(String(a.id)));
+function listaHistorico() {
+  const arr = Object.entries(banco.historico || {}).map(function (entry) {
+    const id = entry[0];
+    const h = entry[1];
+    return Object.assign(
+      { id: id },
+      typeof h === "string" ? { texto: h, em: "—", por: "—" } : h
+    );
+  });
+  arr.sort(function (a, b) {
+    return String(b.id).localeCompare(String(a.id));
+  });
   return arr;
 }
 
-async function enviarSMN(texto){
+async function enviarSMN(texto) {
   try {
-    const r = await fetch(
-      "https://nova-nexus-smn-default-rtdb.firebaseio.com/smn/canais/sistema/msgs.json",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          uid: "sistema",
-          nome: "SAM",
-          cargo: "Sistema",
-          texto: String(texto),
-          createdAt: Date.now(),
-          reacoes: {}
-        })
-      }
-    );
-    console.log("SMN status:", r.status);
-    if (!r.ok) console.log(await r.text());
+    await fetch(DB + "/smn/canais/sistema/msgs.json", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        uid: "sistema",
+        nome: "SAM",
+        cargo: "Sistema",
+        texto: String(texto),
+        createdAt: Date.now(),
+        reacoes: {}
+      })
+    });
   } catch (e) {
     console.error(e);
   }
 }
-function dashboard(){
+
+function dashboard() {
   let cards = "";
   for (const k in banco.recursos) {
-    cards += `<div class="card"><h3>${labelRecurso(k)}</h3><div class="valor">${banco.recursos[k]}</div></div>`;
+    cards +=
+      '<div class="card"><h3>' + labelRecurso(k) + '</h3><div class="valor">' +
+      banco.recursos[k] + "</div></div>";
   }
-  document.getElementById("conteudo").innerHTML = `
-    <div class="titulo">Dashboard</div>
-    <div class="sub">Dados ao vivo no Realtime Database (sam/)</div>
-    <div class="cards">${cards}</div>
-    <br>
-    <div class="card" style="max-width:320px">
-      <h3>👥 Simpatizantes</h3>
-      <div class="valor">${banco.simpatizantes}</div>
-    </div>`;
-}
-
-
-async function telaSolicitacoesFinanceiras() {
-  const lista = await listarSolicitacoesSAM();
-
-  let html = lista.map(function (s) {
-    const cor =
-      s.status === "pago" || s.status === "aprovado" ? "#22c55e" :
-      s.status === "negado" ? "#ef4444" : "#fbbf24";
-
-    return (
-      '<div class="item">' +
-        "<b>" + s.titulo + "</b> — R$ " + Number(s.valor).toFixed(2) + "<br>" +
-        "Status: <b style='color:" + cor + "'>" + s.status + "</b><br>" +
-        "Por: " + (s.solicitante || "—") + "<br>" +
-        "<small>" + (s.descricao || "") + "</small>" +
-      "</div>"
-    );
-  }).join("") || '<div class="item">Nenhuma solicitação.</div>';
-
   document.getElementById("conteudo").innerHTML =
-    '<div class="titulo">Solicitações Financeiras</div>' +
-    '<div class="subtitulo">SAM → SGF</div>' +
-    '<div class="form">' +
-      '<input id="sfTitulo" placeholder="Título">' +
-      '<input id="sfValor" type="number" placeholder="Valor">' +
-      '<input id="sfDesc" placeholder="Descrição">' +
-      '<input id="sfSolicitante" placeholder="Seu nome">' +
-      '<button class="botao" onclick="enviarSolicitacaoSAM()">Enviar ao SGF</button>' +
-    "</div><br>" +
-    '<div class="lista">' + html + "</div>";
+    '<div class="titulo">Dashboard</div>' +
+    '<div class="sub">Dados ao vivo no Realtime Database (sam/)</div>' +
+    '<div class="cards">' + cards + "</div><br>" +
+    '<div class="card" style="max-width:320px">' +
+      "<h3>👥 Simpatizantes</h3>" +
+      '<div class="valor">' + banco.simpatizantes + "</div>" +
+    "</div>";
 }
 
-async function enviarSolicitacaoSAM() {
-  await criarSolicitacaoFinanceira({
-    titulo: document.getElementById("sfTitulo").value.trim(),
-    valor: document.getElementById("sfValor").value,
-    descricao: document.getElementById("sfDesc").value.trim(),
-    solicitante: document.getElementById("sfSolicitante").value.trim() || "SAM",
-    tipo: "compra",
-    categoria: "administrativo"
-  });
-  telaSolicitacoesFinanceiras();
-}
-
-window.telaSolicitacoesFinanceiras = telaSolicitacoesFinanceiras;
-window.enviarSolicitacaoSAM = enviarSolicitacaoSAM;
-function recursos(){
-  let cards = "", opcoes = "";
+function recursos() {
+  let cards = "";
+  let opcoes = "";
   for (const k in banco.recursos) {
-    cards += `<div class="card"><h3>${labelRecurso(k)}</h3><div class="valor">${banco.recursos[k]}</div></div>`;
-    opcoes += `<option value="${k}">${labelRecurso(k)}</option>`;
+    cards +=
+      '<div class="card"><h3>' + labelRecurso(k) + '</h3><div class="valor">' +
+      banco.recursos[k] + "</div></div>";
+    opcoes += '<option value="' + k + '">' + labelRecurso(k) + "</option>";
   }
-  document.getElementById("conteudo").innerHTML = `
-    <div class="titulo">Recursos</div>
-    <div class="sub">Tudo salvo em sam/recursos</div>
-    <div class="cards">${cards || '<div class="empty">Sem recursos</div>'}</div>
-    <div class="form">
-      <select id="tipo">${opcoes}</select>
-      <input type="number" id="quantidade" placeholder="Quantidade" min="0">
-      <button class="botao" onclick="adicionarRecurso()">➕ Adicionar</button>
-      <button class="botao sec" onclick="removerRecurso()">➖ Remover</button>
-      <button class="botao sec" onclick="editarRecurso()">✏️ Definir</button>
-      <button class="botao sec" onclick="criarRecurso()">🆕 Novo</button>
-      <button class="botao danger" onclick="excluirRecurso()">🗑️ Excluir</button>
-    </div>`;
+  document.getElementById("conteudo").innerHTML =
+    '<div class="titulo">Recursos</div>' +
+    '<div class="sub">Tudo salvo em sam/recursos</div>' +
+    '<div class="cards">' + (cards || '<div class="empty">Sem recursos</div>') + "</div>" +
+    '<div class="form">' +
+      '<select id="tipo">' + opcoes + "</select>" +
+      '<input type="number" id="quantidade" placeholder="Quantidade" min="0">' +
+      '<button class="botao" onclick="adicionarRecurso()">➕ Adicionar</button>' +
+      '<button class="botao sec" onclick="removerRecurso()">➖ Remover</button>' +
+      '<button class="botao sec" onclick="editarRecurso()">✏️ Definir</button>' +
+      '<button class="botao sec" onclick="criarRecurso()">🆕 Novo</button>' +
+      '<button class="botao danger" onclick="excluirRecurso()">🗑️ Excluir</button>' +
+    "</div>";
 }
 
-function qtd(){
-  return Number(document.getElementById("quantidade")?.value);
+function qtd() {
+  return Number(document.getElementById("quantidade") && document.getElementById("quantidade").value);
 }
 
-async function adicionarRecurso(){
-  const tipo = document.getElementById("tipo")?.value;
+async function adicionarRecurso() {
+  const tipo = document.getElementById("tipo") && document.getElementById("tipo").value;
   const n = qtd();
   if (!tipo || !banco.recursos.hasOwnProperty(tipo)) return alert("Recurso inválido");
   if (!Number.isFinite(n) || n <= 0) return alert("Quantidade inválida");
 
   banco.recursos[tipo] += n;
-  addHistorico(`➕ +${n} em ${labelRecurso(tipo)}`);
+  addHistorico("➕ +" + n + " em " + labelRecurso(tipo));
   await salvar();
-  await enviarSMN(`➕ ${n} adicionados em ${labelRecurso(tipo)}`);
+  await enviarSMN("➕ " + n + " adicionados em " + labelRecurso(tipo));
   recursos();
 }
 
-async function removerRecurso(){
-  const tipo = document.getElementById("tipo")?.value;
+async function removerRecurso() {
+  const tipo = document.getElementById("tipo") && document.getElementById("tipo").value;
   const n = qtd();
   if (!tipo || !banco.recursos.hasOwnProperty(tipo)) return alert("Recurso inválido");
   if (!Number.isFinite(n) || n <= 0) return alert("Quantidade inválida");
   if (banco.recursos[tipo] - n < 0) return alert("Recursos insuficientes.");
 
   banco.recursos[tipo] -= n;
-  addHistorico(`➖ -${n} em ${labelRecurso(tipo)}`);
+  addHistorico("➖ -" + n + " em " + labelRecurso(tipo));
   await salvar();
-  await enviarSMN(`➖ ${n} removidos de ${labelRecurso(tipo)}`);
+  await enviarSMN("➖ " + n + " removidos de " + labelRecurso(tipo));
   recursos();
 }
 
-async function editarRecurso(){
-  const tipo = document.getElementById("tipo")?.value;
+async function editarRecurso() {
+  const tipo = document.getElementById("tipo") && document.getElementById("tipo").value;
   const n = qtd();
   if (!tipo || !banco.recursos.hasOwnProperty(tipo)) return alert("Recurso inválido");
   if (!Number.isFinite(n) || n < 0) return alert("Valor inválido");
 
   banco.recursos[tipo] = n;
-  addHistorico(`✏️ ${labelRecurso(tipo)} = ${n}`);
+  addHistorico("✏️ " + labelRecurso(tipo) + " = " + n);
   await salvar();
-  await enviarSMN(`✏️ ${labelRecurso(tipo)} atualizado para ${n}`);
+  await enviarSMN("✏️ " + labelRecurso(tipo) + " atualizado para " + n);
   recursos();
 }
 
-async function criarRecurso(){
+async function criarRecurso() {
   const nome = prompt("Nome do recurso:");
   if (!nome) return;
   const chave = norm(nome).replace(/\s+/g, "_");
@@ -504,40 +521,40 @@ async function criarRecurso(){
 
   banco.recursos[chave] = 0;
   NOMES[chave] = "📦 " + nome.trim();
-  addHistorico(`🆕 Recurso criado: ${nome.trim()}`);
+  addHistorico("🆕 Recurso criado: " + nome.trim());
   await salvar();
-  await enviarSMN(`📦 Novo recurso criado: ${nome.trim()}`);
+  await enviarSMN("📦 Novo recurso criado: " + nome.trim());
   recursos();
 }
 
-async function excluirRecurso(){
-  const tipo = document.getElementById("tipo")?.value;
+async function excluirRecurso() {
+  const tipo = document.getElementById("tipo") && document.getElementById("tipo").value;
   if (!tipo || !banco.recursos.hasOwnProperty(tipo)) return alert("Recurso inválido");
   if (!confirm("Excluir " + labelRecurso(tipo) + "?")) return;
 
   delete banco.recursos[tipo];
-  addHistorico(`🗑️ ${labelRecurso(tipo)} removido`);
+  addHistorico("🗑️ " + labelRecurso(tipo) + " removido");
   await salvar();
-  await enviarSMN(`🗑️ Recurso removido: ${labelRecurso(tipo)}`);
+  await enviarSMN("🗑️ Recurso removido: " + labelRecurso(tipo));
   recursos();
 }
 
-function simpatizantes(){
-  document.getElementById("conteudo").innerHTML = `
-    <div class="titulo">Simpatizantes</div>
-    <div class="sub">Campo sam/simpatizantes no RTDB</div>
-    <div class="card" style="max-width:360px">
-      <h3>Total</h3>
-      <div class="valor">${banco.simpatizantes}</div>
-      <div class="form" style="margin-top:14px">
-        <button class="botao" onclick="mudarSimp(1)">➕ +1</button>
-        <button class="botao sec" onclick="mudarSimp(-1)">➖ -1</button>
-        <button class="botao sec" onclick="definirSimp()">✏️ Definir</button>
-      </div>
-    </div>`;
+function simpatizantes() {
+  document.getElementById("conteudo").innerHTML =
+    '<div class="titulo">Simpatizantes</div>' +
+    '<div class="sub">Campo sam/simpatizantes no RTDB</div>' +
+    '<div class="card" style="max-width:360px">' +
+      "<h3>Total</h3>" +
+      '<div class="valor">' + banco.simpatizantes + "</div>" +
+      '<div class="form" style="margin-top:14px">' +
+        '<button class="botao" onclick="mudarSimp(1)">➕ +1</button>' +
+        '<button class="botao sec" onclick="mudarSimp(-1)">➖ -1</button>' +
+        '<button class="botao sec" onclick="definirSimp()">✏️ Definir</button>' +
+      "</div>" +
+    "</div>";
 }
 
-async function mudarSimp(delta){
+async function mudarSimp(delta) {
   const n = banco.simpatizantes + delta;
   if (n < 0) return alert("Não pode negativo");
   banco.simpatizantes = n;
@@ -547,28 +564,33 @@ async function mudarSimp(delta){
   simpatizantes();
 }
 
-async function definirSimp(){
+async function definirSimp() {
   const v = Number(prompt("Total:", String(banco.simpatizantes)));
   if (!Number.isFinite(v) || v < 0) return alert("Inválido");
   banco.simpatizantes = Math.floor(v);
-  addHistorico(`✏️ Simpatizantes = ${banco.simpatizantes}`);
+  addHistorico("✏️ Simpatizantes = " + banco.simpatizantes);
   await salvar();
-  await enviarSMN(`✏️ Simpatizantes definidos: ${banco.simpatizantes}`);
+  await enviarSMN("✏️ Simpatizantes definidos: " + banco.simpatizantes);
   simpatizantes();
 }
 
-function historico(){
+function historico() {
   const arr = listaHistorico();
-  const lista = arr.map(h =>
-    `<div class="item">${h.texto}<small>${h.em || "—"} • ${h.por || "—"}</small></div>`
-  ).join("");
-  document.getElementById("conteudo").innerHTML = `
-    <div class="titulo">Histórico</div>
-    <div class="sub">sam/historico (objeto no RTDB)</div>
-    <div class="lista">${lista || '<div class="empty">Sem registros ainda. Faça uma ação em Recursos.</div>'}</div>`;
+  const lista = arr.map(function (h) {
+    return (
+      '<div class="item">' + h.texto +
+      "<small>" + (h.em || "—") + " • " + (h.por || "—") + "</small></div>"
+    );
+  }).join("");
+  document.getElementById("conteudo").innerHTML =
+    '<div class="titulo">Histórico</div>' +
+    '<div class="sub">sam/historico (objeto no RTDB)</div>' +
+    '<div class="lista">' +
+      (lista || '<div class="empty">Sem registros ainda. Faça uma ação em Recursos.</div>') +
+    "</div>";
 }
 
-async function resetarSistema(){
+async function resetarSistema() {
   if (!user || !["samuel", "leonardo", "talles"].includes(norm(user.nome))) {
     return alert("Só Pilares podem resetar.");
   }
@@ -580,15 +602,23 @@ async function resetarSistema(){
   dashboard();
 }
 
-async function login(){
+async function login() {
   const nome = document.getElementById("loginNome").value.trim();
   const senha = document.getElementById("loginSenha").value;
   const err = document.getElementById("loginErro");
   err.textContent = "";
 
-  const key = Object.keys(SENHAS).find(k => norm(k) === norm(nome));
-  if (!key) { err.textContent = "Membro não encontrado."; return; }
-  if (senha !== SENHAS[key]) { err.textContent = "Senha incorreta."; return; }
+  const key = Object.keys(SENHAS).find(function (k) {
+    return norm(k) === norm(nome);
+  });
+  if (!key) {
+    err.textContent = "Membro não encontrado.";
+    return;
+  }
+  if (senha !== SENHAS[key]) {
+    err.textContent = "Senha incorreta.";
+    return;
+  }
 
   user = { nome: title(nome) };
   document.getElementById("login").style.display = "none";
@@ -599,15 +629,15 @@ async function login(){
   if (ok) dashboard();
 
   if (pollTimer) clearInterval(pollTimer);
-  pollTimer = setInterval(async () => {
-    const pagina = document.getElementById("conteudo")?.innerHTML || "";
+  pollTimer = setInterval(async function () {
+    const pagina = (document.getElementById("conteudo") && document.getElementById("conteudo").innerHTML) || "";
     await carregar();
-    if (pagina.includes("Dashboard")) dashboard();
+    if (pagina.indexOf("Dashboard") !== -1) dashboard();
   }, 8000);
 }
 
 document.getElementById("btnLogin").onclick = login;
-document.getElementById("loginSenha").addEventListener("keydown", e => {
+document.getElementById("loginSenha").addEventListener("keydown", function (e) {
   if (e.key === "Enter") login();
 });
 
@@ -623,6 +653,8 @@ window.criarRecurso = criarRecurso;
 window.excluirRecurso = excluirRecurso;
 window.mudarSimp = mudarSimp;
 window.definirSimp = definirSimp;
+window.telaSolicitacoesFinanceiras = telaSolicitacoesFinanceiras;
+window.enviarSolicitacaoSAM = enviarSolicitacaoSAM;
 </script>
 </body>
 </html>
