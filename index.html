@@ -74,6 +74,7 @@ input,select{padding:11px 12px;border-radius:8px;font-size:14px;background:#0f17
       <button onclick="simpatizantes()">👥 Simpatizantes</button>
       <button onclick="historico()">📜 Histórico</button>
       <button class="danger" onclick="resetarSistema()">☠️ Resetar sistema</button>
+      <button onclick="telaSolicitacoesFinanceiras()">💰 Solicitações SGF</button>
     </div>
   </aside>
   <main class="main">
@@ -83,9 +84,82 @@ input,select{padding:11px 12px;border-radius:8px;font-size:14px;background:#0f17
 </div>
 
 <script>
+const NEXUS_URL = DB + "/nexus/eventos.json";
 const DB = "https://nova-nexus-smn-default-rtdb.firebaseio.com";
 const SAM_URL = DB + "/sam.json";
+const SGF_SAM = DB + "/nexus/integracoes/sgf_sam";
 
+
+async function eventoNexus(tipo, dados) {
+  try {
+    await fetch(NEXUS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tipo: tipo,
+        origem: "sam",
+        timestamp: Date.now(),
+        dados: dados || {}
+      })
+    });
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+async function criarSolicitacaoFinanceira(dados) {
+  const id = "sol_" + Date.now();
+  const payload = {
+    id: id,
+    origem: "sam",
+    status: "pendente",
+    tipo: dados.tipo || "compra",
+    titulo: dados.titulo || "",
+    descricao: dados.descricao || "",
+    valor: Number(dados.valor) || 0,
+    categoria: dados.categoria || "administrativo",
+    solicitante: dados.solicitante || "SAM",
+    cargoSolicitante: dados.cargoSolicitante || "",
+    criado: Date.now(),
+    atualizado: Date.now(),
+    decisaoSGF: null,
+    idMovimentoSGF: null
+  };
+
+  if (!payload.titulo || payload.valor <= 0) {
+    alert("Informe título e valor válidos.");
+    return null;
+  }
+
+  const r = await fetch(SGF_SAM + "/solicitacoes/" + id + ".json", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+
+  if (!r.ok) {
+    alert("Erro ao enviar solicitação ao SGF.");
+    return null;
+  }
+
+  await eventoNexus("solicitacao_financeira", {
+    id: id,
+    titulo: payload.titulo,
+    valor: payload.valor,
+    solicitante: payload.solicitante
+  });
+
+  return payload;
+}
+
+async function listarSolicitacoesSAM() {
+  const r = await fetch(SGF_SAM + "/solicitacoes.json?t=" + Date.now());
+  const dados = await r.json();
+  if (!dados) return [];
+  return Object.values(dados).sort(function (a, b) {
+    return (b.criado || 0) - (a.criado || 0);
+  });
+}
 const SENHAS = {
   "samuel": "k9p2xm",
   "leonardo": "q7m4vz",
@@ -310,6 +384,52 @@ function dashboard(){
     </div>`;
 }
 
+
+async function telaSolicitacoesFinanceiras() {
+  const lista = await listarSolicitacoesSAM();
+
+  let html = lista.map(function (s) {
+    const cor =
+      s.status === "pago" || s.status === "aprovado" ? "#22c55e" :
+      s.status === "negado" ? "#ef4444" : "#fbbf24";
+
+    return (
+      '<div class="item">' +
+        "<b>" + s.titulo + "</b> — R$ " + Number(s.valor).toFixed(2) + "<br>" +
+        "Status: <b style='color:" + cor + "'>" + s.status + "</b><br>" +
+        "Por: " + (s.solicitante || "—") + "<br>" +
+        "<small>" + (s.descricao || "") + "</small>" +
+      "</div>"
+    );
+  }).join("") || '<div class="item">Nenhuma solicitação.</div>';
+
+  document.getElementById("conteudo").innerHTML =
+    '<div class="titulo">Solicitações Financeiras</div>' +
+    '<div class="subtitulo">SAM → SGF</div>' +
+    '<div class="form">' +
+      '<input id="sfTitulo" placeholder="Título">' +
+      '<input id="sfValor" type="number" placeholder="Valor">' +
+      '<input id="sfDesc" placeholder="Descrição">' +
+      '<input id="sfSolicitante" placeholder="Seu nome">' +
+      '<button class="botao" onclick="enviarSolicitacaoSAM()">Enviar ao SGF</button>' +
+    "</div><br>" +
+    '<div class="lista">' + html + "</div>";
+}
+
+async function enviarSolicitacaoSAM() {
+  await criarSolicitacaoFinanceira({
+    titulo: document.getElementById("sfTitulo").value.trim(),
+    valor: document.getElementById("sfValor").value,
+    descricao: document.getElementById("sfDesc").value.trim(),
+    solicitante: document.getElementById("sfSolicitante").value.trim() || "SAM",
+    tipo: "compra",
+    categoria: "administrativo"
+  });
+  telaSolicitacoesFinanceiras();
+}
+
+window.telaSolicitacoesFinanceiras = telaSolicitacoesFinanceiras;
+window.enviarSolicitacaoSAM = enviarSolicitacaoSAM;
 function recursos(){
   let cards = "", opcoes = "";
   for (const k in banco.recursos) {
