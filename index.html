@@ -2,48 +2,69 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>SAM V2 — Sistema de Administração Militar</title>
 <style>
+:root{
+  --bg:#020817; --panel:#071327; --card:#091a3b; --line:#183251;
+  --text:#e2e8f0; --muted:#94a3b8; --accent:#22d3ee; --danger:#7f1d1d;
+  --font:15px; --radius:12px;
+}
 *{margin:0;padding:0;box-sizing:border-box;font-family:"Segoe UI",system-ui,sans-serif}
-body{background:#020817;color:#fff;height:100vh;overflow:hidden}
+html,body{background:var(--bg);color:#fff;height:100%;}
+body{font-size:var(--font);overflow:hidden}
+body.mobile-scroll{overflow:auto;height:auto;min-height:100%}
 #app{display:flex;height:100vh}
-.sidebar{width:240px;background:#071327;border-right:1px solid #16304f;padding:20px;display:flex;flex-direction:column;gap:8px}
-.logo{font-size:42px;font-weight:800;color:#22d3ee}
-.subtitulo{font-size:13px;color:#94a3b8;margin-bottom:10px}
-.status{font-size:12px;margin-bottom:14px}
-.on{color:#34d399;font-weight:700}
-.off{color:#f87171;font-weight:700}
-.menu{display:flex;flex-direction:column;gap:8px}
-.menu button{width:100%;padding:12px 14px;border:none;border-radius:10px;cursor:pointer;background:#0c1730;color:#e2e8f0;text-align:left;font-size:14px}
+body.compact #app{height:auto;min-height:100vh}
+.sidebar{width:240px;background:var(--panel);border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:6px;flex-shrink:0}
+.logo{font-size:36px;font-weight:800;color:var(--accent)}
+.subtitulo{font-size:12px;color:var(--muted);margin-bottom:8px}
+.status{font-size:12px;margin-bottom:10px}
+.on{color:#34d399;font-weight:700}.off{color:#f87171;font-weight:700}
+.menu{display:flex;flex-direction:column;gap:6px;overflow:auto}
+.menu button{width:100%;padding:11px 12px;border:none;border-radius:10px;cursor:pointer;background:#0c1730;color:var(--text);text-align:left;font-size:14px}
 .menu button:hover{background:#12325c}
-.menu button.danger{background:#3f1212;color:#fecaca}
-.main{flex:1;padding:24px;overflow:auto}
-.titulo{font-size:34px;margin-bottom:8px;font-weight:700}
-.sub{color:#94a3b8;font-size:13px;margin-bottom:18px}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
-.card{background:#091a3b;border:1px solid #183251;border-radius:14px;padding:18px}
-.card h3{margin-bottom:8px;color:#b8c7dd;font-size:14px}
-.valor{font-size:36px;font-weight:800;color:#22d3ee}
-.form{margin-top:20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-input,select{padding:11px 12px;border-radius:8px;font-size:14px;background:#0f172a;color:#fff;border:1px solid #1e293b;min-width:140px}
-.botao{background:#22d3ee;color:#042f2e;border:none;padding:11px 16px;border-radius:8px;cursor:pointer;font-weight:700}
-.botao:hover{background:#06b6d4}
+.menu button.danger{background:var(--danger);color:#fecaca}
+.main{flex:1;padding:18px;overflow:auto;-webkit-overflow-scrolling:touch}
+.titulo{font-size:clamp(22px,5vw,34px);margin-bottom:6px;font-weight:700}
+.sub{color:var(--muted);font-size:13px;margin-bottom:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.card h3{margin-bottom:6px;color:#b8c7dd;font-size:13px;word-break:break-word}
+.valor{font-size:clamp(22px,4vw,34px);font-weight:800;color:var(--accent)}
+.form{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select{padding:11px 12px;border-radius:8px;font-size:14px;background:#0f172a;color:#fff;border:1px solid #1e293b;min-width:120px;max-width:100%}
+.botao{background:var(--accent);color:#042f2e;border:none;padding:11px 14px;border-radius:8px;cursor:pointer;font-weight:700}
+.botao:hover{filter:brightness(1.05)}
 .botao.sec{background:#0c1730;color:#67e8f9;border:1px solid #155e75}
 .botao.danger{background:#7f1d1d;color:#fecaca}
 .lista{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-.item{background:#091a3b;border-radius:10px;padding:12px 14px;border:1px solid #183251;font-size:14px;color:#cbd5e1}
+.item{background:var(--card);border-radius:10px;padding:12px;border:1px solid var(--line);font-size:14px;color:#cbd5e1}
 .item small{display:block;color:#64748b;font-size:11px;margin-top:4px}
-.empty{color:#64748b;padding:20px;text-align:center}
-.msg{margin-top:12px;color:#67e8f9;font-size:13px;min-height:18px}
-#login{position:fixed;inset:0;background:rgba(2,8,23,.96);display:flex;align-items:center;justify-content:center;z-index:50}
-.login-card{width:min(380px,92vw);background:#071327;border:1px solid #16304f;border-radius:16px;padding:22px}
-.login-card h2{color:#22d3ee;margin-bottom:6px}
-.login-card p{color:#94a3b8;font-size:13px;margin-bottom:14px}
-.login-card label{display:block;font-size:12px;color:#94a3b8;margin:8px 0 4px}
+.empty{color:#64748b;padding:16px;text-align:center}
+.msg{margin-top:10px;color:#67e8f9;font-size:13px;min-height:18px}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;margin:8px 0}
+.switch label{font-size:14px}
+#login{position:fixed;inset:0;background:rgba(2,8,23,.96);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.login-card{width:min(380px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.login-card h2{color:var(--accent);margin-bottom:6px}
+.login-card p{color:var(--muted);font-size:13px;margin-bottom:12px}
+.login-card label{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
 .login-card input{width:100%}
 .erro{color:#fca5a5;font-size:13px;margin-top:8px;min-height:18px}
-@media(max-width:800px){#app{flex-direction:column;height:auto;min-height:100vh}.sidebar{width:100%}body{overflow:auto;height:auto}}
+.hamb{display:none;background:#0c1730;border:1px solid var(--line);color:#fff;padding:8px 12px;border-radius:8px;margin-bottom:10px}
+body.sidebar-hidden .sidebar{display:none}
+@media(max-width:800px){
+  body{overflow:auto;height:auto}
+  #app{flex-direction:column;height:auto;min-height:100vh}
+  .sidebar{width:100%;border-right:none;border-bottom:1px solid var(--line)}
+  .hamb{display:inline-block}
+  body.compact .sidebar .menu{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .form input,.form select,.form .botao{flex:1 1 140px}
+  .cards{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+}
+body.large-font{--font:17px}
+body.small-font{--font:13px}
 </style>
 </head>
 <body>
@@ -53,10 +74,10 @@ input,select{padding:11px 12px;border-radius:8px;font-size:14px;background:#0f17
     <h2>SAM // Nova Nexus</h2>
     <p>Realtime Database • Administração Militar</p>
     <label>Nome</label>
-    <input id="loginNome" list="listaLogin" placeholder="Ex: Samuel">
+    <input id="loginNome" list="listaLogin" placeholder="Ex: Samuel" autocomplete="username">
     <datalist id="listaLogin"></datalist>
     <label>Senha</label>
-    <input id="loginSenha" type="password" placeholder="senha">
+    <input id="loginSenha" type="password" placeholder="senha" autocomplete="current-password">
     <br><br>
     <button class="botao" id="btnLogin" style="width:100%">ENTRAR</button>
     <div class="erro" id="loginErro"></div>
@@ -64,7 +85,7 @@ input,select{padding:11px 12px;border-radius:8px;font-size:14px;background:#0f17
 </div>
 
 <div id="app" style="display:none">
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar">
     <div class="logo">SAM</div>
     <div class="subtitulo">Administração Militar • V2 RTDB</div>
     <div class="status"><span id="conn" class="off">● OFFLINE</span><br><small id="who">—</small></div>
@@ -74,10 +95,12 @@ input,select{padding:11px 12px;border-radius:8px;font-size:14px;background:#0f17
       <button onclick="simpatizantes()">👥 Simpatizantes</button>
       <button onclick="historico()">📜 Histórico</button>
       <button onclick="telaSolicitacoesFinanceiras()">💰 Solicitações SGF</button>
+      <button onclick="configuracoes()">⚙️ Configurações</button>
       <button class="danger" onclick="resetarSistema()">☠️ Resetar sistema</button>
     </div>
   </aside>
   <main class="main">
+    <button class="hamb" id="btnHamb" type="button">☰ Menu</button>
     <div id="conteudo"></div>
     <div class="msg" id="msg"></div>
   </main>
@@ -85,7 +108,8 @@ input,select{padding:11px 12px;border-radius:8px;font-size:14px;background:#0f17
 
 <script>
 const DB = "https://nova-nexus-smn-default-rtdb.firebaseio.com";
-const SAM_URL = DB + "/sam.json";
+const SAM_BASE = DB + "/sam";
+const SAM_URL = SAM_BASE + ".json";
 const NEXUS_URL = DB + "/nexus/eventos.json";
 const SGF_SAM = DB + "/nexus/integracoes/sgf_sam";
 
@@ -103,35 +127,83 @@ const SENHAS = {
   "davi": "y7c2nm"
 };
 
-const NOMES = {
-  dinheiro: "💰 Dinheiro",
-  alimentos: "🍞 Alimentos",
-  combustivel: "⛽ Combustível",
-  metal: "🔩 Metal",
-  suprimentos: "💊 Suprimentos"
-};
-
+/* ===== BASE: só materiais de arte (tinta guache = 3) ===== */
 const PADRAO = {
   recursos: {
-    dinheiro: 10000,
-    alimentos: 500,
-    combustivel: 250,
-    metal: 100,
-    suprimentos: 75
+    cola_colorida_amarela: 1,
+    cola_colorida_azul: 1,
+    cola_colorida_branca: 1,
+    cola_colorida_preta: 1,
+    cola_colorida_verde: 1,
+    cola_colorida_vermelha: 1,
+    cola_liquida: 1,
+    pincel: 1,
+    tinta_guache_amarela: 3,
+    tinta_guache_azul: 3,
+    tinta_guache_branca: 3,
+    tinta_guache_preta: 3,
+    tinta_guache_verde: 3,
+    tinta_guache_vermelha: 3
   },
   simpatizantes: 0,
   historico: {}
 };
 
+const NOMES = {
+  cola_colorida_amarela: "📦 cola colorida amarela",
+  cola_colorida_azul: "📦 cola colorida azul",
+  cola_colorida_branca: "📦 cola colorida branca",
+  cola_colorida_preta: "📦 cola colorida preta",
+  cola_colorida_verde: "📦 cola colorida verde",
+  cola_colorida_vermelha: "📦 cola colorida vermelha",
+  cola_liquida: "📦 cola liquida",
+  pincel: "📦 pincel",
+  tinta_guache_amarela: "📦 tinta guache amarela",
+  tinta_guache_azul: "📦 tinta guache azul",
+  tinta_guache_branca: "📦 tinta guache branca",
+  tinta_guache_preta: "📦 tinta guache preta",
+  tinta_guache_verde: "📦 tinta guache verde",
+  tinta_guache_vermelha: "📦 tinta guache vermelha"
+};
+
 let user = null;
 let banco = JSON.parse(JSON.stringify(PADRAO));
 let pollTimer = null;
+let paginaAtual = "dashboard";
+let salvando = false;
+let cfg = carregarCfg();
 
 Object.keys(SENHAS).forEach(function (n) {
   const opt = document.createElement("option");
   opt.value = n.replace(/\b\w/g, function (c) { return c.toUpperCase(); });
   document.getElementById("listaLogin").appendChild(opt);
 });
+
+function carregarCfg() {
+  try {
+    return Object.assign({
+      pollSeg: 12,
+      compact: true,
+      font: "normal",
+      autoRefreshRecursos: false,
+      confirmDelete: true,
+      som: false
+    }, JSON.parse(localStorage.getItem("sam_cfg") || "{}"));
+  } catch (e) {
+    return { pollSeg: 12, compact: true, font: "normal", autoRefreshRecursos: false, confirmDelete: true, som: false };
+  }
+}
+function salvarCfg() {
+  localStorage.setItem("sam_cfg", JSON.stringify(cfg));
+  aplicarCfg();
+}
+function aplicarCfg() {
+  document.body.classList.toggle("compact", !!cfg.compact);
+  document.body.classList.toggle("mobile-scroll", !!cfg.compact);
+  document.body.classList.toggle("large-font", cfg.font === "large");
+  document.body.classList.toggle("small-font", cfg.font === "small");
+  reiniciarPoll();
+}
 
 function norm(s) {
   return String(s || "")
@@ -167,8 +239,17 @@ function normalizarDados(raw) {
   const d = raw && typeof raw === "object" ? raw : {};
   let recursos = (d.recursos && typeof d.recursos === "object" && !Array.isArray(d.recursos))
     ? Object.assign({}, d.recursos)
-    : Object.assign({}, PADRAO.recursos);
-  if (!Object.keys(recursos).length) recursos = Object.assign({}, PADRAO.recursos);
+    : null;
+
+  // só usa PADRAO se realmente não houver recursos
+  if (!recursos || !Object.keys(recursos).length) {
+    recursos = Object.assign({}, PADRAO.recursos);
+  }
+
+  // garante números
+  Object.keys(recursos).forEach(function (k) {
+    recursos[k] = Number(recursos[k]) || 0;
+  });
 
   let historico = d.historico;
   if (Array.isArray(historico)) {
@@ -192,16 +273,9 @@ async function eventoNexus(tipo, dadosEv) {
     await fetch(NEXUS_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        tipo: tipo,
-        origem: "sam",
-        timestamp: Date.now(),
-        dados: dadosEv || {}
-      })
+      body: JSON.stringify({ tipo: tipo, origem: "sam", timestamp: Date.now(), dados: dadosEv || {} })
     });
-  } catch (e) {
-    console.error(e);
-  }
+  } catch (e) { console.error(e); }
 }
 
 async function criarSolicitacaoFinanceira(dadosSol) {
@@ -236,10 +310,7 @@ async function criarSolicitacaoFinanceira(dadosSol) {
     return null;
   }
   await eventoNexus("solicitacao_financeira", {
-    id: id,
-    titulo: payload.titulo,
-    valor: payload.valor,
-    solicitante: payload.solicitante
+    id: id, titulo: payload.titulo, valor: payload.valor, solicitante: payload.solicitante
   });
   msg("Solicitação enviada ao SGF.");
   return payload;
@@ -253,12 +324,11 @@ async function listarSolicitacoesSAM() {
     return Object.values(dadosSol).sort(function (a, b) {
       return (b.criado || 0) - (a.criado || 0);
     });
-  } catch (e) {
-    return [];
-  }
+  } catch (e) { return []; }
 }
 
 async function telaSolicitacoesFinanceiras() {
+  paginaAtual = "solicitacoes";
   const lista = await listarSolicitacoesSAM();
   let html = lista.map(function (s) {
     const cor =
@@ -306,10 +376,9 @@ async function carregar() {
     const raw = await r.json();
     if (raw == null) {
       banco = JSON.parse(JSON.stringify(PADRAO));
-      await salvar(true);
+      await salvarTudo(true);
     } else {
       banco = normalizarDados(raw);
-      if (!raw.recursos || !Object.keys(raw.recursos || {}).length) await salvar(true);
     }
     setConn(true);
     return true;
@@ -321,7 +390,9 @@ async function carregar() {
   }
 }
 
-async function salvar(silencioso) {
+/** Grava o banco inteiro (reset / migração) */
+async function salvarTudo(silencioso) {
+  salvando = true;
   try {
     if (!banco.historico || typeof banco.historico !== "object" || Array.isArray(banco.historico)) banco.historico = {};
     if (!banco.recursos || typeof banco.recursos !== "object" || Array.isArray(banco.recursos)) {
@@ -343,21 +414,65 @@ async function salvar(silencioso) {
     console.error(e);
     setConn(false);
     msg("Erro ao salvar: " + e.message);
+  } finally {
+    salvando = false;
+  }
+}
+
+/** Atualiza SÓ um recurso (evita reset / troca de item) */
+async function salvarRecurso(chave, valor) {
+  salvando = true;
+  try {
+    const r = await fetch(SAM_BASE + "/recursos/" + encodeURIComponent(chave) + ".json", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Number(valor) || 0)
+    });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    banco.recursos[chave] = Number(valor) || 0;
+    setConn(true);
+    msg("Salvo: " + labelRecurso(chave));
+  } catch (e) {
+    console.error(e);
+    setConn(false);
+    msg("Erro ao salvar recurso: " + e.message);
+  } finally {
+    salvando = false;
+  }
+}
+
+async function salvarSimpatizantes() {
+  salvando = true;
+  try {
+    const r = await fetch(SAM_BASE + "/simpatizantes.json", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Number(banco.simpatizantes) || 0)
+    });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    setConn(true);
+  } catch (e) {
+    msg("Erro simp: " + e.message);
+  } finally {
+    salvando = false;
   }
 }
 
 function addHistorico(texto) {
   if (!banco.historico || typeof banco.historico !== "object" || Array.isArray(banco.historico)) banco.historico = {};
   const id = "h" + Date.now() + "_" + Math.floor(Math.random() * 1000);
-  banco.historico[id] = {
+  const entry = {
     texto: String(texto),
     em: agora(),
     por: (user && user.nome) || "Sistema"
   };
-  const ids = Object.keys(banco.historico).sort();
-  if (ids.length > 100) {
-    ids.slice(0, ids.length - 100).forEach(function (k) { delete banco.historico[k]; });
-  }
+  banco.historico[id] = entry;
+  // grava só essa entrada
+  fetch(SAM_BASE + "/historico/" + id + ".json", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(entry)
+  }).catch(function () {});
 }
 
 function listaHistorico() {
@@ -376,46 +491,47 @@ async function enviarSMN(texto) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        uid: "sistema",
-        nome: "SAM",
-        cargo: "Sistema",
-        texto: String(texto),
-        createdAt: Date.now(),
-        reacoes: {}
+        uid: "sistema", nome: "SAM", cargo: "Sistema",
+        texto: String(texto), createdAt: Date.now(), reacoes: {}
       })
     });
-  } catch (e) {
-    console.error(e);
-  }
+  } catch (e) { console.error(e); }
 }
 
 function dashboard() {
+  paginaAtual = "dashboard";
   let cards = "";
-  for (const k in banco.recursos) {
+  Object.keys(banco.recursos).sort().forEach(function (k) {
     cards += '<div class="card"><h3>' + labelRecurso(k) + '</h3><div class="valor">' + banco.recursos[k] + "</div></div>";
-  }
+  });
   document.getElementById("conteudo").innerHTML =
     '<div class="titulo">Dashboard</div>' +
-    '<div class="sub">Dados ao vivo no Realtime Database (sam/)</div>' +
+    '<div class="sub">Materiais no estoque (sam/recursos)</div>' +
     '<div class="cards">' + cards + "</div><br>" +
     '<div class="card" style="max-width:320px"><h3>👥 Simpatizantes</h3><div class="valor">' +
     banco.simpatizantes + "</div></div>";
 }
 
 function recursos() {
+  paginaAtual = "recursos";
+  // preserva seleção se já existir
+  const prevTipo = document.getElementById("tipo") && document.getElementById("tipo").value;
+  const prevQtd = document.getElementById("quantidade") && document.getElementById("quantidade").value;
+
   let cards = "";
   let opcoes = "";
-  for (const k in banco.recursos) {
+  Object.keys(banco.recursos).sort().forEach(function (k) {
     cards += '<div class="card"><h3>' + labelRecurso(k) + '</h3><div class="valor">' + banco.recursos[k] + "</div></div>";
-    opcoes += '<option value="' + k + '">' + labelRecurso(k) + "</option>";
-  }
+    opcoes += '<option value="' + k + '"' + (prevTipo === k ? " selected" : "") + ">" + labelRecurso(k) + "</option>";
+  });
+
   document.getElementById("conteudo").innerHTML =
     '<div class="titulo">Recursos</div>' +
-    '<div class="sub">Compras do SGF entram aqui automaticamente</div>' +
-    '<div class="cards">' + (cards || '<div class="empty">Sem recursos</div>') + "</div>" +
+    '<div class="sub">Cada item salva sozinho — não reseta os outros</div>' +
+    '<div class="cards" id="cardsRecursos">' + (cards || '<div class="empty">Sem recursos</div>') + "</div>" +
     '<div class="form">' +
       '<select id="tipo">' + opcoes + "</select>" +
-      '<input type="number" id="quantidade" placeholder="Quantidade" min="0">' +
+      '<input type="number" id="quantidade" placeholder="Quantidade" min="0" value="' + (prevQtd || "") + '">' +
       '<button class="botao" onclick="adicionarRecurso()">➕ Adicionar</button>' +
       '<button class="botao sec" onclick="removerRecurso()">➖ Remover</button>' +
       '<button class="botao sec" onclick="editarRecurso()">✏️ Definir</button>' +
@@ -431,11 +547,12 @@ function qtd() {
 async function adicionarRecurso() {
   const tipo = document.getElementById("tipo") && document.getElementById("tipo").value;
   const n = qtd();
-  if (!tipo || !banco.recursos.hasOwnProperty(tipo)) return alert("Recurso inválido");
+  if (!tipo || !Object.prototype.hasOwnProperty.call(banco.recursos, tipo)) return alert("Recurso inválido");
   if (!Number.isFinite(n) || n <= 0) return alert("Quantidade inválida");
-  banco.recursos[tipo] += n;
+
+  const novo = (Number(banco.recursos[tipo]) || 0) + n;
+  await salvarRecurso(tipo, novo);
   addHistorico("➕ +" + n + " em " + labelRecurso(tipo));
-  await salvar();
   await enviarSMN("➕ " + n + " adicionados em " + labelRecurso(tipo));
   recursos();
 }
@@ -443,12 +560,13 @@ async function adicionarRecurso() {
 async function removerRecurso() {
   const tipo = document.getElementById("tipo") && document.getElementById("tipo").value;
   const n = qtd();
-  if (!tipo || !banco.recursos.hasOwnProperty(tipo)) return alert("Recurso inválido");
+  if (!tipo || !Object.prototype.hasOwnProperty.call(banco.recursos, tipo)) return alert("Recurso inválido");
   if (!Number.isFinite(n) || n <= 0) return alert("Quantidade inválida");
-  if (banco.recursos[tipo] - n < 0) return alert("Recursos insuficientes.");
-  banco.recursos[tipo] -= n;
+  if ((Number(banco.recursos[tipo]) || 0) - n < 0) return alert("Recursos insuficientes.");
+
+  const novo = (Number(banco.recursos[tipo]) || 0) - n;
+  await salvarRecurso(tipo, novo);
   addHistorico("➖ -" + n + " em " + labelRecurso(tipo));
-  await salvar();
   await enviarSMN("➖ " + n + " removidos de " + labelRecurso(tipo));
   recursos();
 }
@@ -456,11 +574,11 @@ async function removerRecurso() {
 async function editarRecurso() {
   const tipo = document.getElementById("tipo") && document.getElementById("tipo").value;
   const n = qtd();
-  if (!tipo || !banco.recursos.hasOwnProperty(tipo)) return alert("Recurso inválido");
+  if (!tipo || !Object.prototype.hasOwnProperty.call(banco.recursos, tipo)) return alert("Recurso inválido");
   if (!Number.isFinite(n) || n < 0) return alert("Valor inválido");
-  banco.recursos[tipo] = n;
+
+  await salvarRecurso(tipo, n);
   addHistorico("✏️ " + labelRecurso(tipo) + " = " + n);
-  await salvar();
   await enviarSMN("✏️ " + labelRecurso(tipo) + " atualizado para " + n);
   recursos();
 }
@@ -471,29 +589,36 @@ async function criarRecurso() {
   const chave = norm(nome).replace(/\s+/g, "_");
   if (!chave) return alert("Nome inválido");
   if (banco.recursos[chave] != null) return alert("Já existe");
-  banco.recursos[chave] = 0;
+
   NOMES[chave] = "📦 " + nome.trim();
+  await salvarRecurso(chave, 0);
   addHistorico("🆕 Recurso criado: " + nome.trim());
-  await salvar();
   await enviarSMN("📦 Novo recurso criado: " + nome.trim());
   recursos();
 }
 
 async function excluirRecurso() {
   const tipo = document.getElementById("tipo") && document.getElementById("tipo").value;
-  if (!tipo || !banco.recursos.hasOwnProperty(tipo)) return alert("Recurso inválido");
-  if (!confirm("Excluir " + labelRecurso(tipo) + "?")) return;
-  delete banco.recursos[tipo];
-  addHistorico("🗑️ " + labelRecurso(tipo) + " removido");
-  await salvar();
-  await enviarSMN("🗑️ Recurso removido: " + labelRecurso(tipo));
-  recursos();
+  if (!tipo || !Object.prototype.hasOwnProperty.call(banco.recursos, tipo)) return alert("Recurso inválido");
+  if (cfg.confirmDelete && !confirm("Excluir " + labelRecurso(tipo) + "?")) return;
+
+  try {
+    await fetch(SAM_BASE + "/recursos/" + encodeURIComponent(tipo) + ".json", { method: "DELETE" });
+    delete banco.recursos[tipo];
+    addHistorico("🗑️ " + labelRecurso(tipo) + " removido");
+    await enviarSMN("🗑️ Recurso removido: " + labelRecurso(tipo));
+    msg("Removido.");
+    recursos();
+  } catch (e) {
+    alert("Erro ao excluir");
+  }
 }
 
 function simpatizantes() {
+  paginaAtual = "simpatizantes";
   document.getElementById("conteudo").innerHTML =
     '<div class="titulo">Simpatizantes</div>' +
-    '<div class="sub">Campo sam/simpatizantes no RTDB</div>' +
+    '<div class="sub">Campo sam/simpatizantes</div>' +
     '<div class="card" style="max-width:360px"><h3>Total</h3><div class="valor">' + banco.simpatizantes + "</div>" +
     '<div class="form" style="margin-top:14px">' +
       '<button class="botao" onclick="mudarSimp(1)">➕ +1</button>' +
@@ -506,8 +631,8 @@ async function mudarSimp(delta) {
   const n = banco.simpatizantes + delta;
   if (n < 0) return alert("Não pode negativo");
   banco.simpatizantes = n;
+  await salvarSimpatizantes();
   addHistorico(delta > 0 ? "👥 +1 simpatizante" : "👥 -1 simpatizante");
-  await salvar();
   await enviarSMN(delta > 0 ? "👥 Novo simpatizante registrado" : "👥 Simpatizante removido");
   simpatizantes();
 }
@@ -516,33 +641,105 @@ async function definirSimp() {
   const v = Number(prompt("Total:", String(banco.simpatizantes)));
   if (!Number.isFinite(v) || v < 0) return alert("Inválido");
   banco.simpatizantes = Math.floor(v);
+  await salvarSimpatizantes();
   addHistorico("✏️ Simpatizantes = " + banco.simpatizantes);
-  await salvar();
   await enviarSMN("✏️ Simpatizantes definidos: " + banco.simpatizantes);
   simpatizantes();
 }
 
 function historico() {
+  paginaAtual = "historico";
   const arr = listaHistorico();
   const lista = arr.map(function (h) {
     return '<div class="item">' + h.texto + "<small>" + (h.em || "—") + " • " + (h.por || "—") + "</small></div>";
   }).join("");
   document.getElementById("conteudo").innerHTML =
     '<div class="titulo">Histórico</div>' +
-    '<div class="sub">Inclui entradas vindas do SGF (compras)</div>' +
+    '<div class="sub">Inclui SGF e alterações manuais</div>' +
     '<div class="lista">' + (lista || '<div class="empty">Sem registros ainda.</div>') + "</div>";
+}
+
+function configuracoes() {
+  paginaAtual = "config";
+  document.getElementById("conteudo").innerHTML =
+    '<div class="titulo">Configurações</div>' +
+    '<div class="sub">Preferências deste aparelho (localStorage)</div>' +
+
+    '<div class="switch"><label>📱 Modo compacto / mobile</label>' +
+      '<input type="checkbox" id="cfgCompact" ' + (cfg.compact ? "checked" : "") + "></div>" +
+
+    '<div class="switch"><label>🔄 Atualizar Recursos no poll automático</label>' +
+      '<input type="checkbox" id="cfgRefreshRec" ' + (cfg.autoRefreshRecursos ? "checked" : "") + "></div>" +
+
+    '<div class="switch"><label>⚠️ Confirmar antes de excluir</label>' +
+      '<input type="checkbox" id="cfgConfirm" ' + (cfg.confirmDelete ? "checked" : "") + "></div>" +
+
+    '<div class="form" style="margin-top:12px">' +
+      "<label>Intervalo do poll (segundos)</label>" +
+      '<input type="number" id="cfgPoll" min="5" max="60" value="' + (cfg.pollSeg || 12) + '">' +
+      "<label>Tamanho da fonte</label>" +
+      '<select id="cfgFont">' +
+        '<option value="small"' + (cfg.font === "small" ? " selected" : "") + ">Pequena</option>" +
+        '<option value="normal"' + (cfg.font === "normal" ? " selected" : "") + ">Normal</option>" +
+        '<option value="large"' + (cfg.font === "large" ? " selected" : "") + ">Grande</option>" +
+      "</select>" +
+      '<button class="botao" onclick="aplicarConfigTela()">💾 Salvar configurações</button>' +
+      '<button class="botao sec" onclick="migrarBaseArte()">🎨 Aplicar estoque base (guache=3)</button>' +
+    "</div>" +
+    '<p class="sub" style="margin-top:12px">“Aplicar estoque base” define os materiais de arte padrão sem apagar itens extras que você criou (só ajusta os da lista base).</p>';
+}
+
+function aplicarConfigTela() {
+  cfg.compact = document.getElementById("cfgCompact").checked;
+  cfg.autoRefreshRecursos = document.getElementById("cfgRefreshRec").checked;
+  cfg.confirmDelete = document.getElementById("cfgConfirm").checked;
+  cfg.pollSeg = Math.max(5, Math.min(60, Number(document.getElementById("cfgPoll").value) || 12));
+  cfg.font = document.getElementById("cfgFont").value || "normal";
+  salvarCfg();
+  msg("Configurações salvas neste aparelho.");
+}
+
+/** Ajusta só as tintas/colas base; não apaga outros recursos */
+async function migrarBaseArte() {
+  if (!confirm("Definir tinta guache = 3 e garantir colas/pincel na base?")) return;
+  const base = PADRAO.recursos;
+  Object.keys(base).forEach(function (k) {
+    // se já existe, só força guache para 3; colas mantém se quiser — user pediu 3 em todas guache
+    if (k.indexOf("tinta_guache") === 0) {
+      banco.recursos[k] = 3;
+    } else if (banco.recursos[k] == null) {
+      banco.recursos[k] = base[k];
+    }
+  });
+  await salvarTudo();
+  addHistorico("🎨 Estoque base de arte aplicado (guache=3)");
+  msg("Base de arte aplicada.");
+  recursos();
 }
 
 async function resetarSistema() {
   if (!user || !["samuel", "leonardo", "talles"].includes(norm(user.nome))) {
     return alert("Só Pilares podem resetar.");
   }
-  if (!confirm("Apagar dados do SAM no Firebase e voltar ao padrão?")) return;
+  if (!confirm("Apagar dados do SAM e voltar só aos materiais de arte?")) return;
   banco = JSON.parse(JSON.stringify(PADRAO));
-  addHistorico("☠️ Sistema resetado");
-  await salvar();
+  addHistorico("☠️ Sistema resetado (base arte)");
+  await salvarTudo();
   await enviarSMN("☠️ SAM resetado pelos Pilares");
   dashboard();
+}
+
+function reiniciarPoll() {
+  if (pollTimer) clearInterval(pollTimer);
+  const ms = Math.max(5, Number(cfg.pollSeg) || 12) * 1000;
+  pollTimer = setInterval(async function () {
+    if (salvando) return;
+    await carregar();
+    if (paginaAtual === "dashboard") dashboard();
+    // Recursos: só re-render se a opção estiver ligada (evita “pular” item)
+    if (paginaAtual === "recursos" && cfg.autoRefreshRecursos) recursos();
+    if (paginaAtual === "simpatizantes") simpatizantes();
+  }, ms);
 }
 
 async function login() {
@@ -559,27 +756,25 @@ async function login() {
   document.getElementById("app").style.display = "flex";
   document.getElementById("who").textContent = user.nome;
 
+  aplicarCfg();
   const ok = await carregar();
   if (ok) dashboard();
-
-  if (pollTimer) clearInterval(pollTimer);
-  pollTimer = setInterval(async function () {
-    const pagina = (document.getElementById("conteudo") && document.getElementById("conteudo").innerHTML) || "";
-    await carregar();
-    if (pagina.indexOf("Dashboard") !== -1) dashboard();
-    if (pagina.indexOf("Recursos") !== -1) recursos();
-  }, 8000);
+  reiniciarPoll();
 }
 
 document.getElementById("btnLogin").onclick = login;
 document.getElementById("loginSenha").addEventListener("keydown", function (e) {
   if (e.key === "Enter") login();
 });
+document.getElementById("btnHamb").onclick = function () {
+  document.body.classList.toggle("sidebar-hidden");
+};
 
 window.dashboard = dashboard;
 window.recursos = recursos;
 window.simpatizantes = simpatizantes;
 window.historico = historico;
+window.configuracoes = configuracoes;
 window.resetarSistema = resetarSistema;
 window.adicionarRecurso = adicionarRecurso;
 window.removerRecurso = removerRecurso;
@@ -590,6 +785,8 @@ window.mudarSimp = mudarSimp;
 window.definirSimp = definirSimp;
 window.telaSolicitacoesFinanceiras = telaSolicitacoesFinanceiras;
 window.enviarSolicitacaoSAM = enviarSolicitacaoSAM;
+window.aplicarConfigTela = aplicarConfigTela;
+window.migrarBaseArte = migrarBaseArte;
 </script>
 </body>
 </html>
